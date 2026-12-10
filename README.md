@@ -17,20 +17,27 @@ concrete weekly farm plan with live economics.
   undiscounted at launch), including all 40 watchlist protocols. Bridge, liquid
   staking/restaking, restaked-BTC and CEX categories, version-suffixed,
   wrapped/staked/staking and exchange-prefixed names are never ranked.
-- Prices a hypothetical launch with a ridge-fitted size curve: log10(mcap/TVL)
-  on log10 TVL (centred, squared), listing age, 7-day growth and shrunk
-  category intercepts, fitted on 128 priced live protocols. Walk-forward
-  value miss is 2.51x median symmetric ratio on 51 priced-live test rows
-  (5-fold 3.45x; the previous category-median price missed by 5.26x).
+- Prices a hypothetical launch with a Huber ridge-fitted size curve:
+  log10(mcap/TVL) on log10 TVL (centred, squared), listing age and shrunk
+  category intercepts, no growth feature, fitted on 128 priced live
+  protocols. Walk-forward value miss is 2.47x median symmetric ratio on 51
+  priced-live test rows (F1 2.40x, F3 2.47x, 5-fold 3.44x, random-5-fold
+  3.82x — worse than before; the previous category-median price missed by
+  5.26x).
   `implied_value_usd` deposited is the odds-weighted EV (gross is
   `gross_implied_value_usd`), so the ranked board is non-increasing in it.
-- Estimates launch odds with an logit-averaged two-model ensemble on rank614
-  (198 rankable + 416 live-token): a shared interact base (14-feature pruned
-  logit + scaled relational logit + era interactions), plus name-token
-  live-rates in model B and
-  category-by-chain live-rates in model C. Standardised, L2 lambda=4.5, rate prior weight 16, logit-averaged, no market-cap/symbol/gecko feature. Held-out: rank614 blind
-  AUC 0.8548, walk-forward AUC 0.7909 with WF Brier 0.1959 after train-only
-  intercept recalibration; all758 transparency 0.7900 / 0.7589.
+- Estimates launch odds with a logit-averaged four-model ensemble on
+  rank614 (198 rankable + 416 live-token): token and catchain models share
+  an interact base (14-feature pruned logit + scaled relational logit + era
+  interactions) and add name-token / category-by-chain live-rates; view1 is
+  the pruned logit alone; both is interact base plus both rate tails.
+  Standardised, L2 lambda=4.5, rate prior weight 16, logit-averaged, no
+  market-cap/symbol/gecko feature. Held-out: rank614 blind AUC 0.8603,
+  walk-forward AUC 0.7952 (still under the ~0.80 class) with WF Brier
+  0.2013 after train-only intercept recalibration — Brier worse than the
+  previous two-model ensemble; all758 transparency 0.7956 / 0.7605.
+  Selected from about 180+ variants on the same locked splits; no
+  untouched holdout.
 - Lets the reader set capital, a plan cap, drop-share, eligibility and horizon
   (defaults re-based: $10,000 / $10,000 / 12 weeks, less 4.0%/yr T-bill carry
   on deployed capital); every net-per-hour figure and Farm now / Marginal /
@@ -40,8 +47,8 @@ concrete weekly farm plan with live economics.
   the active time (setup + 15-minute weekly check) and odds uncertainty —
   roughly $100–$150 net over 12 weeks at the defaults, ~1–1.5% above the
   carry already charged. Sensitivity: pre-re-base counts 11/29/158, old $8
-  line history is in `VALIDATION.md`; current defaults give 7 Farm now /
-  9 Marginal / 182 Skip, collapsing to 3/4/191 under each sensitivity shock.
+  line history is in `VALIDATION.md`; current defaults give 14 Farm now /
+  27 Marginal / 157 Skip, collapsing to 6/7/185 under each sensitivity shock.
 - Accounts for the whole snapshot: 758 = 198 ranked + 416 live-token set
   aside + 144 pre-token never ranked (wrapped/bridge/CEX/version/exchange),
   with a ledger naming every protocol.

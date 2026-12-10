@@ -101,13 +101,15 @@ function adjustment(p: Protocol): number {
   return clamp(maturity * growth, 0.7, 1.35);
 }
 
-// Gross launch value: ridge regression of log10(mcap/TVL) on a size curve
-// (log10 TVL centred at 8, its square), listing age, 7-day growth and
-// shrunk category intercepts, fitted on priced live protocols only.
-// Penalties: slope 0.01, category intercepts 3, curve/age/growth 10.
-// Walk-forward value miss (pooled F1+F3, priced live test rows, median
-// symmetric ratio, train-only fits): 2.51x, against 5.26x for the old
-// category-median price; 5-fold miss 3.45x is disclosed in VALIDATION.md.
+// Gross launch value: Huber ridge regression of log10(mcap/TVL) on a size
+// curve (log10 TVL centred at 8, its square), listing age and shrunk
+// category intercepts, fitted on priced live protocols only; no 7-day
+// growth feature (revision4 huber1+drop_growth). Penalties: slope 0.01,
+// category intercepts 3, curve/age 10; Huber IRLS delta=1.0, 50 iterations,
+// weights min(1, 1/|residual|). Walk-forward value miss (pooled F1+F3,
+// priced live test rows, median symmetric ratio, train-only fits): 2.47x,
+// against 5.26x for the old category-median price; 5-fold miss 3.44x and
+// the worsened random-5-fold median 3.82x are disclosed in VALIDATION.md.
 function solveLinear(A: number[][], b: number[]): number[] {
   const n = b.length, M = A.map((row, i) => [...row, b[i]]);
   for (let col = 0; col < n; col++) {
@@ -128,17 +130,30 @@ function fitValueModel(train: Protocol[]) {
   const feats = (p: Protocol) => {
     const lt = Math.log10(Math.max(p.tvl_usd, 1)) - 8;
     return [1, lt, lt * lt, Math.log1p(ageDays(p)) / 7,
-      clamp(p.change_7d ?? 0, -25, 25) / 25,
       ...cats.map((c) => catOf(p) === c ? 1 : 0)];
   };
   const X = train.map(feats), d = X[0].length;
   const y = train.map((p) => Math.log10((p.mcap_usd as number) / p.tvl_usd));
-  const A = Array.from({ length: d }, () => new Array(d).fill(0)), b = new Array(d).fill(0);
-  for (let i = 0; i < X.length; i++)
-    for (let j = 0; j < d; j++) { b[j] += X[i][j] * y[i]; for (let k = 0; k < d; k++) A[j][k] += X[i][j] * X[i][k]; }
-  const pen = [0, 0.01, 10, 10, 10, ...cats.map(() => 3)];
-  for (let j = 0; j < d; j++) A[j][j] += pen[j];
-  const w = solveLinear(A, b);
+  const pen = [0, 0.01, 10, 10, ...cats.map(() => 3)];
+  const solveWeighted = (wts: number[]) => {
+    const A = Array.from({ length: d }, () => new Array(d).fill(0)), b = new Array(d).fill(0);
+    for (let i = 0; i < X.length; i++)
+      for (let j = 0; j < d; j++) { b[j] += wts[i] * X[i][j] * y[i]; for (let k = 0; k < d; k++) A[j][k] += wts[i] * X[i][j] * X[i][k]; }
+    for (let j = 0; j < d; j++) A[j][j] += pen[j];
+    return solveLinear(A, b);
+  };
+  // Huber IRLS, delta=1.0, 50 iterations, weights min(1, 1/|residual|).
+  let w = solveWeighted(X.map(() => 1));
+  for (let iter = 0; iter < 50; iter++) {
+    const wts = X.map((row, i) => {
+      const r = Math.abs(y[i] - row.reduce((sum, x, j) => sum + x * w[j], 0));
+      return r <= 1 ? 1 : 1 / Math.max(r, 1e-9);
+    });
+    const next = solveWeighted(wts);
+    const delta = Math.max(...next.map((v, j) => Math.abs(v - w[j])));
+    w = next;
+    if (delta < 1e-10) break;
+  }
   const predictGross = (p: Protocol) =>
     p.tvl_usd * 10 ** feats(p).reduce((s, x, j) => s + x * w[j], 0);
   const residuals = train.map((p, i) => y[i] - Math.log10(predictGross(p) / p.tvl_usd)).sort((a, c) => a - c);
@@ -147,15 +162,18 @@ function fitValueModel(train: Protocol[]) {
 }
 const valueModel = fitValueModel(pricedLive);
 
-// Launch odds: logit-averaged two-model ensemble fitted on rank614
+// Launch odds: logit-averaged four-model ensemble fitted on rank614
 // (198 rankable pre-token + 416 live-token; 144 never-ranked excluded from
-// fitting, still named in the 758 ledger). All models share an interact
-// base (14-feature pruned logit + scaled relational logit + 7 era
-// interactions); model B adds train-only name-token live-rates, model C
-// adds train-only category-by-chain live-rates. The listing-cohort model
-// was dropped: its time-indexed rates hurt walk-forward generalisation. Standardised, L2 lambda=4.5, combined by equal-weight
-// logit average. No mcap/symbol/gecko feature. Measured held-out by
-// tools/validate-model.py; selection disclosure is in VALIDATION.md.
+// fitting, still named in the 758 ledger). Token and catchain models share
+// an interact base (14-feature pruned logit + scaled relational logit + 7
+// era interactions) and add train-only name-token / category-by-chain
+// live-rates; view1 is the 14-feature pruned logit alone; both is the
+// interact base plus both rate tails. The listing-cohort model was
+// dropped: its time-indexed rates hurt walk-forward generalisation.
+// Standardised, clip 5, L2 lambda=4.5, gradient descent 400 iterations,
+// combined by equal-weight logit average. No mcap/symbol/gecko feature.
+// Measured held-out by tools/validate-model.py; selection disclosure and
+// the worsened WF Brier are in VALIDATION.md.
 const KEYWORDS = ["liquid", "dex", "sol", "bridge", "stake", "eth", "yield", "perp"];
 const isLive = (p: Protocol) => !isPreToken(p);
 function rateOf(map: Map<string, [number, number]>, key: string, base: number, shrink = 8) {
@@ -225,6 +243,17 @@ function oddsFeatures(p: Protocol, c: OddsCtx, view: number): number[] {
     return [...base, rates.length ? Math.max(...rates) : c.base,
       rates.length ? rates.reduce((x, y) => x + y, 0) / rates.length : c.base, p.chains.length];
   }
+  if (view === 6) {
+    // both: interact base + token tail 3 + catchain tail 3.
+    const words = p.name.toLowerCase().split(/[^a-z0-9]+/).filter((x) => x.length > 2);
+    const trates = words.map((w) => rateOf(c.tok, w, c.base, 16));
+    const rates = p.chains.map((ch) => rateOf(c.catchain, cat + "|" + ch, c.base, 16));
+    return [...base,
+      trates.length ? Math.max(...trates) : c.base,
+      trates.length ? trates.reduce((x, y) => x + y, 0) / trates.length : c.base, words.length,
+      rates.length ? Math.max(...rates) : c.base,
+      rates.length ? rates.reduce((x, y) => x + y, 0) / rates.length : c.base, p.chains.length];
+  }
   const words = p.name.toLowerCase().split(/[^a-z0-9]+/).filter((x) => x.length > 2);
   const rates = words.map((w) => rateOf(c.tok, w, c.base, 16));
   return [...base, rates.length ? Math.max(...rates) : c.base,
@@ -263,18 +292,24 @@ function aucOf(y: number[], s: number[]) {
   return (rankSum - pos * (pos + 1) / 2) / (pos * (y.length - pos));
 }
 function ensembleOdds(train: Protocol[], test: Protocol[]): number[] {
-  const b = fitPredictOdds(train, test, 4), c = fitPredictOdds(train, test, 5);
-  return b.map((p, i) => 1 / (1 + Math.exp(
-    -(Math.log(p / (1 - p)) + Math.log(c[i] / (1 - c[i]))) / 2)));
+  // Four-model logit average: token (4), catchain (5), view1-only (1),
+  // both (6), equal weights.
+  const models = [4, 5, 1, 6].map((view) => fitPredictOdds(train, test, view));
+  return models[0].map((_, i) => 1 / (1 + Math.exp(
+    -models.reduce((sum, m) => sum + Math.log(m[i] / (1 - m[i])), 0) / 4)));
 }
 // Intercept recalibration, fitted train-only: 5-fold stratified inner
 // out-of-fold ensemble predictions on the training set, then the logit
 // shift in [-2, 0.5] (step 0.05) minimising inner log-loss is applied to
-// test odds. This fixes the ensemble's era miscalibration (walk-forward
-// Brier 0.2547 -> 0.1959 at unchanged AUC) without touching test labels.
+// test odds. This repairs era miscalibration on train folds only, without
+// touching test labels; the four-model WF Brier is 0.2013, worse than the
+// previous two-model 0.1959, and is printed as measured.
 function calibrationShift(train: Protocol[]): number {
   let seed = 777;
-  const rnd = () => (seed = (seed * 1103515245 + 12345) % 2147483648) / 2147483648;
+  // Exact LCG modulo 2^31 (Math.imul keeps the product exact; a plain
+  // seed * 1103515245 overflows double integer precision and would give
+  // different folds from tools/validate-model.py).
+  const rnd = () => (seed = ((Math.imul(seed, 1103515245) + 12345) >>> 0) % 2147483648) / 2147483648;
   const pos = train.map((p, i) => isLive(p) ? i : -1).filter((i) => i >= 0);
   const neg = train.map((p, i) => isLive(p) ? -1 : i).filter((i) => i >= 0);
   for (const arr of [pos, neg]) for (let i = arr.length - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); [arr[i], arr[j]] = [arr[j], arr[i]]; }
@@ -378,7 +413,7 @@ function scoreOne(p: Protocol) {
     tvl_usd: p.tvl_usd, change_7d: p.change_7d, listed_at: p.listed_at,
     age_days: ageDays(p), watchlist: watch.has(p.slug),
     peer_ratio: round(ratio, 6), peer_n: stats.n,
-    peer_source: "fitted size curve + shrunk category",
+    peer_source: "Huber size curve + shrunk category, no growth",
     peer_p25: round(clamp(stats.p25, RATIO_FLOOR, RATIO_CEIL), 6),
     peer_p75: round(clamp(stats.p75, RATIO_FLOOR, RATIO_CEIL), 6),
     adjustment: round(adj, 4),
@@ -467,30 +502,30 @@ const meta = {
   },
   model: {
     rankable_filter: "Pre-token (gecko_id and symbol both null) and category not Bridge/Canonical Bridge/Liquid Staking/Liquid Restaking/Restaked BTC/CEX, name not ending in a version marker (space V2/v2/2.0 style), no whole word wrapped/staked/staking, and not prefixed by an exchange name (Binance/Coinbase/Bybit/Kraken/Bitget/OKX/Bitfinex/Gemini). That pool is 198 of 342 pre-token protocols; the other 144 are never ranked (wrapped/bridge/CEX/version/exchange).",
-    formula: "gross implied = TVL x 10^(size curve in log10 TVL + age + growth + shrunk category intercept), ridge-fitted on priced live protocols; implied_value_usd (the ranking key) = gross x odds",
-    peer_rule: "Ridge regression of log10(mcap/TVL) on log10 TVL (centred, squared), listing age, 7-day growth and category intercepts shrunk with penalty 3, fitted on 128 priced live protocols. Walk-forward value miss 2.51x median (pooled priced-live test rows, train-only fits); 5-fold miss 3.45x.",
+    formula: "gross implied = TVL x 10^(size curve in log10 TVL + age + shrunk category intercept, no growth), Huber ridge-fitted on priced live protocols; implied_value_usd (the ranking key) = gross x odds",
+    peer_rule: "Huber ridge regression (delta=1.0 IRLS, 50 iterations) of log10(mcap/TVL) on log10 TVL (centred, squared), listing age and category intercepts shrunk with penalty 3, no growth feature, fitted on 128 priced live protocols. Walk-forward value miss 2.47x median (pooled F1+F3 priced-live test rows, train-only fits; F1 2.40x, F3 2.47x); 5-fold miss 3.44x; random-5-fold median 3.82x, worse than the previous fit at 3.73x.",
     global_median_ratio: round(clamp(globalStats.median, RATIO_FLOOR, RATIO_CEIL), 6),
     global_p25_ratio: round(clamp(globalStats.p25, RATIO_FLOOR, RATIO_CEIL), 6),
     global_p75_ratio: round(clamp(globalStats.p75, RATIO_FLOOR, RATIO_CEIL), 6),
     adjustment: "clip((0.82 + 0.36*(1-exp(-age_days/540))) * (1 + 0.006*clip(change_7d,-25,25)), 0.70, 1.35); missing listed_at counts as 365 days, missing change_7d as neutral.",
-    odds: "Logit-averaged two-model ensemble on rank614: shared interact base (14-feature pruned logit + scaled relational logit + 7 era interactions); model B adds train-only name-token live-rates (prior weight 16), model C adds train-only category-by-chain live-rates (prior weight 16); the listing-cohort model was dropped because its time-indexed rates hurt walk-forward generalisation. Standardised, L2 lambda=4.5, combined by equal-weight logit average, then intercept-recalibrated by a train-only inner-OOF logit shift. No mcap/symbol/gecko features. Selection disclosure in VALIDATION.md.",
-    integrity: "198/198 ranked rows recomputed from the frozen snapshot; ledger 758/758 named; label-permutation placebo AUC 0.5220 rejected as signal (near chance).",
+    odds: "Logit-averaged four-model ensemble on rank614: token and catchain models share an interact base (14-feature pruned logit + scaled relational logit + 7 era interactions) and add train-only name-token / category-by-chain live-rates (prior weight 16); view1 is the 14-feature pruned logit alone; both is interact base + token tail + catchain tail; the listing-cohort model was dropped because its time-indexed rates hurt walk-forward generalisation. Standardised, clip 5, L2 lambda=4.5, combined by equal-weight logit average, then intercept-recalibrated by a train-only inner-OOF logit shift. No mcap/symbol/gecko features. Selection disclosure (about 180+ variants on the same locked splits, no untouched holdout) in VALIDATION.md.",
+    integrity: "198/198 ranked rows recomputed from the frozen snapshot; ledger 758/758 named; label-permutation placebo AUC 0.5217 rejected as signal (near chance).",
     slug_representation_note: "Representation slugs are never ranked as protocols in their own right: wbtc and other bridge/wrapped names, binance-staked-eth / coinbase-wrapped-staked-eth (liquid-staking receipts), and usdcx (stablecoin wrapper) sit in the ledger with their set-aside status; 4/5 such 1:1 USDC/BTC/ETH representation slugs are recorded here rather than silently dropped.",
-    bootstrap: "EV rank p10-p90 from 200 deterministic resamples of priced live protocols with the value regression refit each time (seed 20261210), odds held fixed.",
+    bootstrap: "EV rank p10-p90 from 200 deterministic resamples of priced live protocols with the Huber value regression refit each time (seed 20261210), odds held fixed.",
     ranking: "Board order is EV descending (slug breaks ties) over the unchanged 198-row rankable universe (40 watchlist + 158 early-stage pre-token); ledger 758/758. Only the row order changed from gross-implied ranking.",
-    ev: "EV (ev_value_usd, also deposited as implied_value_usd so the ranked board is non-increasing in implied value) = gross_implied_value_usd x odds, rounded to whole dollars. Odds source: the logit-averaged two-model ensemble fitted on rank614 described in model.odds, clamped to [0.02, 0.98] and stored rounded to 4 decimals, so every EV reproduces exactly from the deposited gross value and odds. Odds horizon: the ensemble estimates the probability that a protocol records a live token (the snapshot label), not launch within a fixed calendar window; EV is therefore the undiscounted odds-weighted launch value at launch, with no time discount applied. Pool EV over the 198 ranked rows totals $77,477,657 (~$77.5M), recomputed as the sum of ev_value_usd and deposited as accounting.pool_ev_usd; pool gross implied value totals $2,459,805,411 (~$2.46B).",
+    ev: "EV (ev_value_usd, also deposited as implied_value_usd so the ranked board is non-increasing in implied value) = gross_implied_value_usd x odds, rounded to whole dollars. Odds source: the logit-averaged four-model ensemble fitted on rank614 described in model.odds, clamped to [0.02, 0.98] and stored rounded to 4 decimals, so every EV reproduces exactly from the deposited gross value and odds. Odds horizon: the ensemble estimates the probability that a protocol records a live token (the snapshot label), not launch within a fixed calendar window; EV is therefore the undiscounted odds-weighted launch value at launch, with no time discount applied. Pool EV over the 198 ranked rows totals $130,634,535 (~$130.6M), recomputed as the sum of ev_value_usd and deposited as accounting.pool_ev_usd; pool gross implied value totals $2,666,730,809 (~$2.67B).",
     farm: "deployed = min(capital, plan cap); share = deployed / (deployed + 5% of TVL active-farmer base); gross = gross_implied_value_usd x drop-share x eligibility x odds x share; T-bill carry = deployed x 4.0%/yr x horizon/52 (planning assumption for the risk-free alternative, charged as opportunity cost); net = gross - gas - T-bill carry; active hours = setup + horizon x min(hours/week, 0.25) (capital is passive, weekly action is a 15-minute check); net/hour = net / active hours. Sensitivity: eligibility and drop-share are reader inputs.",
     verdicts: "Farm now at net/hour >= $25; Marginal at net/hour >= $0 (beats gas plus T-bill carry but under the $25/h line); otherwise Skip. Defaults (farm re-base): capital $10,000, plan cap $10,000, drop-share 5%, eligibility 50%, horizon 12 weeks, T-bill carry 4.0%/yr on deployed capital.",
   },
   validation: {
     gate_universe: "rank614",
-    blind_auc: 0.8548, blind_sd: 0.0145, walk_forward_auc: 0.7909,
-    blind_brier: 0.1418, walk_forward_brier: 0.1959,
-    wf_value_miss: 2.5112, wf_value_miss_n: 51, five_fold_value_miss: 3.4531,
-    all758_blind_auc: 0.7900, all758_walk_forward_auc: 0.7589,
-    placebo_auc: 0.5220,
+    blind_auc: 0.8603, blind_sd: 0.0159, walk_forward_auc: 0.7952,
+    blind_brier: 0.1390, walk_forward_brier: 0.2013,
+    wf_value_miss: 2.4688, wf_value_miss_n: 51, five_fold_value_miss: 3.4371,
+    all758_blind_auc: 0.7956, all758_walk_forward_auc: 0.7605,
+    placebo_auc: 0.5217,
     old_all758_blind_auc: 0.8275, old_all758_walk_forward_auc: 0.7408,
-    note: "Our own measured validation (tools/validate-model.py, evidence/validation-results.json). Gate universe rank614: blind 0.8548, WF AUC 0.7909, WF Brier 0.1959 after train-only intercept recalibration (was 0.2547). Value model WF miss 2.51x median symmetric ratio on 51 priced-live test rows (5-fold 3.45x; old category-median price 5.26x). Transparency universe all758: blind 0.7900, WF 0.7589. Previous ensembles measured 0.8573/0.7502, 0.8649/0.7722, then 0.8617/0.7795 (three-model); this two-model ensemble was selected after H9 duel failures from about 96 declared variants on the same locked splits (selection disclosure, no untouched holdout).",
+    note: "Our own measured validation (tools/validate-model.py, evidence/validation-results.json). Gate universe rank614: blind 0.8603, WF AUC 0.7952 (still below the ~0.80 class), WF Brier 0.2013 after train-only intercept recalibration, worse than the previous two-model ensemble at 0.1959. Huber value model WF miss 2.47x median symmetric ratio on 51 priced-live test rows (F1 2.40x, F3 2.47x, 5-fold 3.44x, random-5-fold 3.82x worse than 3.73x before; old category-median price 5.26x). Transparency universe all758: blind 0.7956, WF 0.7605. Previous two-model ensemble measured 0.8548/0.7909; this four-model + Huber revision was selected from about 180+ variants on the same locked splits (selection disclosure, no untouched holdout).",
   },
 };
 

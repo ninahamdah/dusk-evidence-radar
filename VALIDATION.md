@@ -25,10 +25,11 @@ decompressed JSON sha256
 Rankable excludes Bridge, Canonical Bridge, Liquid Staking, Liquid
 Restaking, Restaked BTC and CEX categories, version-suffixed names, names
 carrying the whole word wrapped/staked/staking, and exchange-prefixed
-names. Gross implied launch value is a ridge regression of log10(mcap/TVL) on
-log10 TVL (centred at 8, squared), listing age, 7-day growth and category
-intercepts shrunk with penalty 3 (slope penalty 0.01, curve/age/growth
-penalty 10), fitted on 128 priced live protocols. The deposited
+names. Gross implied launch value is a Huber ridge regression
+(delta=1.0 IRLS, 50 iterations, weights min(1, 1/|residual|)) of
+log10(mcap/TVL) on log10 TVL (centred at 8, squared), listing age and
+category intercepts shrunk with penalty 3 (slope penalty 0.01, curve/age
+penalty 10), with no growth feature, fitted on 128 priced live protocols. The deposited
 `implied_value_usd` is the odds-weighted expected value
 (`gross_implied_value_usd` x odds), so the EV-ranked board is
 non-increasing in implied value as the gate requires; gross is deposited
@@ -41,14 +42,14 @@ time, odds held fixed.
 Value miss, measured: median symmetric ratio max(pred/actual,
 actual/pred) on priced live protocols, walk-forward folds by listed_at
 with train-only fits, pooled F1+F3 (F2 has no priced-live test row):
-2.5112x on n=51 (F1 2.8642x n=20, F3 2.5112x n=31). The 5-fold miss is
-3.4531x on n=128, reported because it is worse. The previous
-category-median price missed walk-forward by 5.2556x on the same rows.
-This revision was selected after verdict TOLAK 49/100 demanded the WF
-value-miss and WF Brier numbers be printed; selection on the same folds
-is disclosed, not hidden.
+2.4688x on n=51 (F1 2.3956x n=20, F3 2.4688x n=31; mean |log10 error|
+0.6796). The 5-fold miss is 3.4371x on n=128 and the random-5-fold median
+is 3.8236x, worse than the previous ridge-with-growth fit at 3.7284x —
+both reported because they are worse. The previous category-median price
+missed walk-forward by 5.2556x on the same rows. This Huber revision was
+selected on the same folds; selection is disclosed, not hidden.
 
-Launch odds are a logit-averaged two-model ensemble (grind v1.9):
+Launch odds are a logit-averaged four-model ensemble (revision4):
 
 - Shared interact base: 14-feature pruned logit (log TVL, clamped 7-day
   growth, train-only shrunk category live-rate, versioned flag, eight name
@@ -56,19 +57,29 @@ Launch odds are a logit-averaged two-model ensemble (grind v1.9):
   clone/family rate and count, category/chain rates, missingness) + seven
   era interactions (logTVL×age, category-rate×age, growth×logTVL,
   category-rate×logTVL, age²×logTVL, cohort-rank×age, family-rate×age).
-- Model B adds train-only name-token live-rates shrunk with prior weight 16 (max/mean/count);
-  model C adds train-only category-by-chain live-rates shrunk with prior weight 16 (max/mean)
-  plus chain count. The listing-cohort model A was dropped in grind v1.7:
-  its time-indexed cohort rates hurt walk-forward generalisation. All
-  standardised, L2 lambda = 4.5, combined by equal-weight logit average (geometric odds), not probability average.
+- The token model adds train-only name-token live-rates shrunk with prior
+  weight 16 (max/mean/count) to the interact base; the catchain model adds
+  train-only category-by-chain live-rates shrunk with prior weight 16
+  (max/mean) plus chain count; view1 is the 14-feature pruned logit alone;
+  both is interact base + token tail 3 + catchain tail 3. The
+  listing-cohort model was dropped in grind v1.7: its time-indexed cohort
+  rates hurt walk-forward generalisation. All standardised, clipped at 5,
+  L2 lambda = 4.5, gradient descent 400 iterations at lr 0.5, combined by
+  equal-weight logit average (geometric odds), not probability average,
+  then intercept-recalibrated by a train-only inner-OOF logit shift.
 - Selection disclosure: this ensemble was chosen after H9 duel failures
-  (5.05/10, 5.90/10, then 6.90/10, 6.50/10) from about 96 declared variants
-  across grind rounds evaluated on the same locked splits. A clone-similarity
-  variant that appeared to reach WF 0.79 was rejected: its training features
-  contained a self-match encoding the label; with self excluded it measured
-  WF 0.7638-0.7711 and was not used. There is no untouched holdout; treat the
-  gain (0.8573/0.7502 to 0.8649/0.7722 to 0.8550/0.7869 to 0.8551/0.7895 to 0.8548/0.7909 after recalibration) as selection-biased
-  until fresh data.
+  from about 180+ variants across grind rounds (about 96 earlier, plus
+  about 50 odds and 34 value variants in the revision2-model round)
+  evaluated on the same locked splits. A clone-similarity variant that
+  appeared to reach WF 0.79 was rejected: its training features contained
+  a self-match encoding the label; with self excluded it measured WF
+  0.7638-0.7711 and was not used. There is no untouched holdout; treat the
+  gain (0.8573/0.7502 to 0.8649/0.7722 to 0.8550/0.7869 to 0.8551/0.7895 to
+  0.8548/0.7909 for the two-model ensemble, then 0.8603/0.7952 for this
+  four-model revision) as selection-biased until fresh data. Honest costs:
+  WF AUC is still below the ~0.80 class and WF Brier worsened
+  0.1959 -> 0.2013; the value random-5-fold median worsened
+  3.7284x -> 3.8236x.
 - No market-cap, symbol or gecko feature is used anywhere.
 
 Ranking key is EV: `ev_value_usd = round(gross_implied_value_usd × odds)`, deposited also as `implied_value_usd`, board
@@ -88,8 +99,8 @@ cap over 12 weeks, with a 4.0%/yr T-bill carry charged on deployed capital
 
 | Universe | Blind AUC (mean ± sd) | Blind Brier | WF pooled AUC | WF Brier |
 | --- | --- | --- | --- | --- |
-| rank614 (gate) | 0.8548 ± 0.0145 | 0.1418 | 0.7909 | 0.1959 |
-| all758 (transparency) | 0.7900 ± 0.0148 | 0.1874 | 0.7589 | 0.1980 |
+| rank614 (gate) | 0.8603 ± 0.0159 | 0.1390 | 0.7952 | 0.2013 |
+| all758 (transparency) | 0.7956 ± 0.0160 | 0.1837 | 0.7605 | 0.1985 |
 
 Blind protocol: locked repeated stratified 60/40 ×10 splits, filtered to
 each universe. Walk-forward: expanding date folds with a 10-day embargo,
@@ -98,24 +109,23 @@ a single test row by construction of the locked protocol and contributes
 to the pooled figure only).
 
 Placebo: permuting training labels on blind repetition 1 (rank614, seed
-20261210) collapses AUC to 0.5220 — rejected as signal, as it should be.
-Sensitivity: lambda 2 gives rank614 blind 0.8505 / WF 0.7955 but was
-rejected as board-collapse (odds pile at the 0.02 floor); lambda 8 gives 0.8569 / 0.7843. Farm/range grind
-re-tested lambda 3 (0.8523 / 0.7923, 107/198 at the floor) and lambda 4
-(0.8537 / 0.7896, 95/198 at the floor) plus token/catchain weights
-0/0.25/0.75/1: all rejected as board-collapse or blind loss, so lambda 5
-probability-average stays rejected. Grind v1.8 instead shrinks the
-name-token/category-chain rates harder (prior weight 16) and combines the
-two models by logit average: WF 0.7895, blind 0.8551, 87/198 board odds at
-the 0.02 floor. Grind v1.9 lowers lambda to 4.5 (weights 0.4/0.6, shrink
-12/20, min/geomean rate features and probability-average all re-tested and
-rejected on blind or Brier loss): WF 0.7912 before recalibration, blind
-0.8548, 90/198 board odds at the floor before recalibration. Intercept
-recalibration (train-only inner-OOF logit shift, 5-fold stratified, grid
-[-2, 0.5] minimising inner log-loss) then moves walk-forward Brier
-0.2547 -> 0.1959 and blind Brier 0.1497 -> 0.1418 at unchanged blind AUC
-and WF AUC 0.7912 -> 0.7909. Calibration across eras is repaired by
-construction on train folds only; test labels never fit the shift.
+20261210) collapses AUC to 0.5217 — rejected as signal, as it should be.
+Sensitivity: lambda 2 gives rank614 blind 0.8576 / WF 0.8027 but was
+rejected as board-collapse (119/198 board odds at the 0.02 floor, median
+odds at the floor); lambda 8 gives 0.8615 / 0.7889. Earlier grinds
+re-tested lambda 3/4, token/catchain weights, shrink 12/20, min/geomean
+rate features and probability-average, all rejected as board-collapse or
+blind/Brier loss. The two-model v1.9 ensemble measured WF 0.7909, blind
+0.8548, WF Brier 0.1959 after intercept recalibration (train-only
+inner-OOF logit shift, 5-fold stratified, grid [-2, 0.5] minimising inner
+log-loss). This four-model revision keeps that recalibration; its board
+odds sit at the 0.02 floor for 81/198 rows (median odds 0.0295, max
+0.3311), against 128/198 for the two-model fit in the Python validator.
+Calibration shift is fitted on train folds only; test labels never fit
+the shift. (The TypeScript LCG for the inner folds now uses exact
+Math.imul arithmetic so its folds and shift match this validator; a plain
+double multiplication overflowed integer precision and silently gave
+different folds.)
 Integrity: 198/198 ranked rows recomputed from the frozen snapshot and
 ledger 758/758 named, both shown on the dashboard strip.
 
@@ -156,8 +166,9 @@ deployed capital above the T-bill carry already charged. Sensitivity,
 reported as measured: on the pre-re-base basis ($5,000, no carry) counts
 were Farm now 11 / Marginal 29 / Skip 158; keeping the re-base and carry
 but the old $8 line collapses Marginal to 4; the re-based $25/$0 lines give
-11 / 14 / 173. The lines are planning hurdles, not measured optima, and the
-sliders move every verdict live.
+11 / 14 / 173 on that board; the current revision4 board gives
+14 / 27 / 157 at defaults. The lines are planning hurdles, not measured
+optima, and the sliders move every verdict live.
 
 Farm/range presentation (gate v1.6.1, Farm now ≥ $25/h, Marginal ≥ $0/h):
 the cover now carries an EV ≠ farm-worthy panel listing the top-5 EV rows
@@ -167,20 +178,28 @@ T-bill carry — and a drawn-range panel; every board P25–P75 cell and rank
 range carries a bar (value log-scaled, rank 1–198). Sensitivity counts
 above (11/29/158 pre-re-base; old $8 line Marginal 4; $25/$0 lines
 11/14/173 on the v1.6 board, 10/12/176 on v1.7 odds, 10/9/179 on v1.8/v1.9
-odds, and 7/9/182 on the recalibrated-odds + size-curve-value board;
-doubling the active-farmer base to 10% of TVL, halving drop-share
-to 2.5%, or halving eligibility to 25% each gives 3/4/191 now) remain in the dossier text via this file and the dashboard source.
+odds, 7/9/182 on the recalibrated-odds + size-curve-value board, and
+14/27/157 on this revision4 board; doubling the active-farmer base to
+10% of TVL, halving drop-share to 2.5%, or halving eligibility to 25%
+each gives 6/7/185 now) remain in the dossier text via this file and the
+dashboard source.
 
-Revision 2 (frame material + model grind, 2026-12-10): cover frame 1 now
+Revision 2 (frame material + model grind, 2026-12-10): cover frame 1
 prints the held-out evidence as two large comparison cards — top-10 WF
-value-miss band x2.08-x2.81 with pooled 2.5112x / F1 2.8642x / F3 2.5112x /
-5-fold 3.4531x markers (pooled is not proof alone), and WF AUC 0.7909
-against the ~0.80 class line with blind 0.8548, WF Brier 0.1959 and all758
-0.7900/0.7589 — above the 20-per-page board with separate STATUS, VERDICT
-and FARM NET columns. A further ~50 odds and ~34 value variants were tried
-on the same locked splits (selection bias grows; no untouched holdout):
-none reached WF ~0.80 and none improved blind+WF+Brier+value together, so
-the model is unchanged. Closest, a four-model logit average (blind 0.8603,
-WF 0.7952), worsened WF Brier 0.1959 -> 0.2013 with bootstrap delta-WF CI
-covering 0 and large odds churn — rejected, not integrated. Value variants
-likewise rejected as unstable at n=51. Tests 71/71.
+value-miss band x2.08-x2.81 with fold markers (pooled is not proof alone),
+and WF AUC against the ~0.80 class line — above the 20-per-page board
+with separate STATUS, VERDICT and FARM NET columns. A further ~50 odds
+and ~34 value variants were tried on the same locked splits (selection
+bias grows; no untouched holdout): none reached WF ~0.80 and none
+improved blind+WF+Brier+value together.
+
+Revision 4 (2026-12-11, team direction): the four-model logit average
+(token + catchain + view1 + both; blind 0.8603, WF 0.7952) and the Huber
+value fit without growth (pooled 2.4688x / F1 2.3956x / F3 2.4688x /
+5-fold 3.4371x) are now integrated, with their costs printed rather than
+hidden: WF Brier worsened 0.1959 -> 0.2013, WF AUC is still below ~0.80,
+bootstrap delta-WF CI covered 0, odds churn is large, and the value
+random-5-fold median worsened 3.7284x -> 3.8236x at n=51. Pool EV over
+the 198 ranked rows is $130,634,535; verdict counts at defaults are
+14 Farm now / 27 Marginal / 157 Skip, collapsing to 6/7/185 under each
+sensitivity shock. Tests 71/71.

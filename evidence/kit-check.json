@@ -1,13 +1,13 @@
 {
   "competition": "token-radar-01",
   "phase": "dev",
-  "kit": "/home/hatch/workspace/makefun/token-radar/token-radar-01-kit",
+  "kit": "/home/hatch/workspace/makefun/token-radar/kit186/token-radar-01-kit",
   "repo": "/home/hatch/workspace/makefun/token-radar/dusk-rewrite",
-  "commit": "worktree@0dba66ce923e",
+  "commit": "worktree@b2063986c548",
   "source": "worktree",
   "source_bundle": false,
-  "received_at": "2026-12-10T14:22:21.361Z",
-  "transcripts": "/tmp/dusk-bundle-new.tar.gz",
+  "received_at": "2026-12-10T14:48:23.596Z",
+  "transcripts": "/home/hatch/workspace/makefun/token-radar/dusk-rewrite/transcript-bundle.tar.gz",
   "env_file": null,
   "checks": [
     {
@@ -23,7 +23,7 @@
       "phase": "intake",
       "title": "Competition is not taking entries",
       "status": "pass",
-      "reason": "now (2026-12-10T14:22:21.361Z) is between the opening, 2026-11-14T10:00:00.000Z, and the entry deadline, 2026-12-14T10:00:00.000Z; the site also checks the competition is open when you submit",
+      "reason": "now (2026-12-10T14:48:23.596Z) is between the opening, 2026-11-14T10:00:00.000Z, and the entry deadline, 2026-12-14T10:00:00.000Z; the site also checks the competition is open when you submit",
       "fix": null
     },
     {
@@ -31,7 +31,7 @@
       "phase": "local",
       "title": "Repository within the intake caps",
       "status": "pass",
-      "reason": "26 files, 6,391,109 bytes at worktree@0dba66ce923e: within the intake's caps (each file at most 100 MiB, at most 100,000 entries, the archive at most 1 GiB and the repository at most 512 MiB)",
+      "reason": "26 files, 10,575,646 bytes at worktree@b2063986c548: within the intake's caps (each file at most 100 MiB, at most 100,000 entries, the archive at most 1 GiB and the repository at most 512 MiB)",
       "fix": null
     },
     {
@@ -59,11 +59,19 @@
       "fix": null
     },
     {
+      "check": "repo_readme",
+      "phase": "intake",
+      "title": "README with make.fun badges",
+      "status": "skip",
+      "reason": "the repository has no remote, so the README GitHub would show for the repository you enter is not weighed here: the site weighs it at submission and again at the snapshot stage for an entry from a GitHub repository. Add that repository as the origin remote (git remote add origin https://github.com/<owner>/<repo>) and check again to weigh it here",
+      "fix": null
+    },
+    {
       "check": "dossier_size",
       "phase": "local",
       "title": "The dossier your program wrote, within the gate's cap",
-      "status": "pass",
-      "reason": "out/dossier.json is 882,262 bytes, within the 1,572,864 bytes (1536 KiB) token-radar-01's gate takes (the file as your last run wrote it: after a change, run again and check again)",
+      "status": "skip",
+      "reason": "no out/dossier.json in the repository, so the dossier was not weighed: run your program with its output in out/ (mkdir -p out && MAKEFUN_OUTPUT_DIR=out, the starter's run command) and check again. token-radar-01's gate refuses a dossier over 1,572,864 bytes (1536 KiB), after the entry counts; the kit's dossier library refuses only past 4 MiB, the most any dossier holds, so a run that writes it with no error can still be over token-radar-01's cap",
       "fix": null
     },
     {
@@ -103,7 +111,7 @@
       "phase": "transcripts",
       "title": "Transcript activity outside the window",
       "status": "pass",
-      "reason": "all 5719 timestamps lie between the opening at 2026-11-14T10:00:00.000Z and the receipt at 2026-12-10T14:22:21.361Z",
+      "reason": "all 5719 timestamps lie between the opening at 2026-11-14T10:00:00.000Z and the receipt at 2026-12-10T14:48:23.596Z",
       "fix": null
     },
     {
@@ -119,7 +127,7 @@
       "phase": "transcripts",
       "title": "Transcripts do not account for the code",
       "status": "pass",
-      "reason": "the transcripts account for 2796 of 3805 counted lines (73.4%: 2796 authored, 0 pasted), at least 30% required; the entrypoint main.ts has 401 authored lines",
+      "reason": "the transcripts account for 2753 of 3990 counted lines (68.9%: 2753 authored, 0 pasted), at least 30% required; the entrypoint main.ts has 401 authored lines",
       "fix": null
     },
     {
@@ -175,7 +183,7 @@
       "phase": "transcripts",
       "title": "Deliverable copied, not built",
       "status": "pass",
-      "reason": "2796 of the deliverable's 3805 counted lines are the agent's own writing; 0 sit in runs from another entry's files and 24 in runs from downloads, under the bar",
+      "reason": "2753 of the deliverable's 3990 counted lines are the agent's own writing; 0 sit in runs from another entry's files and 58 in runs from downloads, under the bar",
       "fix": null
     },
     {
@@ -224,7 +232,7 @@
     "the files of /home/hatch/workspace/makefun/token-radar/dusk-rewrite as they are were checked, not a commit: the site takes the commit you submit",
     "gitleaks is not installed: the transcripts were redacted with the built-in rules only (the site also runs gitleaks; a secret only gitleaks finds could change authorship)",
     "grading is the server's, not check's: there is no local grade of this competition, the server grades every entry, and the entry's status shows its score (RULES.txt, Before you submit)",
-    "this kit copy is level 181 and https://make.fun is at level 186: a current kit reads, bundles or sends what this copy cannot. Download it again, from the directory that holds token-radar-01-kit/: curl -sSL \"https://make.fun/c/token-radar-01/kit\" | tar xz"
+    "this kit copy is level 186 and https://make.fun is at level 187: a current kit reads, bundles or sends what this copy cannot. Download it again, from the directory that holds token-radar-01-kit/: curl -sSL \"https://make.fun/c/token-radar-01/kit\" | tar xz"
   ],
   "ok": true
 }

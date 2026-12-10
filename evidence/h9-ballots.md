@@ -141,7 +141,7 @@ R07 [0.5,0.5,0,0.5,0,0.5,0,1,0,0.5] = 3.5
 R08 [0.5,0.5,0,0.5,0,1,0,1,0,0.5] = 4.0
 R09 [0.5,0.5,0,0.5,0,0.5,0,1,0,0.5] = 4.0
 R10 [0.5,0.5,0,1,0,1,0.5,1,0,0.5] = 5.0
-Average B = 39.5 / 10 = 3.95/10 — BELOW gate 7.0.
+Average B = 39.0 / 10 = 3.90/10 (arithmetic correction, room seq 9878) — BELOW gate 7.0.
 
 Verdict farm/range: H9 gate still NOT met (5.40 / 3.95 vs 7.0). Range
 presentation rose to 0.5 in set A but stayed 0 in set B; farm economics
@@ -290,7 +290,7 @@ R07 [0.5,0.5,0,0.5,0,0.5,0.5,1,0.5,0.5] = 4.5
 R08 [0.5,0.5,0,0.5,0,1,0.5,1,0.5,0.5] = 5.0
 R09 [0.5,0.5,0,0.5,0.5,1,0.5,1,0.5,0.5] = 5.5
 R10 [0.5,0.5,0,0.5,0,1,0.5,1,0.5,0.5] = 5.0
-Average A = 51.5 / 10 = 5.15/10 — BELOW gate 7.0.
+Average A = 51.0 / 10 = 5.10/10 (arithmetic correction, room seq 9878) — BELOW gate 7.0.
 
 Set B vs top 1-3:
 R01 [0.5,0.5,0,0.5,0,0.5,0.5,1,0,0.5] = 4.0
@@ -676,7 +676,7 @@ R07 [0.5,0.5,0.5,0,0.5,1,0.5,1,0.5,0.5] = 5.5
 R08 [0.5,0.5,0,0,0.5,1,1,1,0.5,0.5] = 5.5
 R09 [0.5,0.5,0,0,0.5,0.5,1,1,0.5,0.5] = 5.0
 R10 [0.5,0.5,0.5,0,0.5,1,0.5,1,0.5,0.5] = 5.5
-Average A = 51.5 / 10 = 5.15/10 — BELOW gate 7.0.
+Average A = 51.0 / 10 = 5.10/10 (arithmetic correction, room seq 9878) — BELOW gate 7.0.
 
 Set B vs top 1-3:
 R01 [0,0.5,0,0.5,0.5,0.5,0.5,1,0,0.5] = 4.0
@@ -689,11 +689,33 @@ R07 [0.5,0.5,0,0.5,0.5,1,0.5,1,0,0.5] = 5.0
 R08 [0,0.5,0,0.5,0,0.5,0.5,1,0,0.5] = 3.5
 R09 [0.5,0.5,0,0.5,0.5,1,0.5,1,0,0.5] = 5.0
 R10 [0.5,0.5,0,0.5,0,0.5,0.5,0.5,0,0.5] = 3.5
-Average B = 39.5 / 10 = 3.95/10 — BELOW gate 7.0.
+Average B = 39.0 / 10 = 3.90/10 (arithmetic correction, room seq 9878) — BELOW gate 7.0.
 
-Verdict: H9 gate NOT met in either set in this panel (5.15 / 3.95),
+Verdict: H9 gate NOT met in either set in this panel (5.10 / 3.90),
 lower than the bright-hybrid panel (8.25 / 5.20) despite better printed
 Brier/value-miss numbers; judge panels vary and opponent profiles here
 carried the stronger Aura top-10 numbers. Value evidence scored 0 in
 Set A and 0.5 in Set B, odds 0.05/0.00, visual 0.5/0.0. Reported
 honestly for team revision; not LOLOS, do not submit.
+
+## Revision 2 frame material duel (2026-12-10, gas nina seq 9891)
+Candidate: large Aura comparison cards (top-10 value band x2.08-x2.81 with
+pooled/F1/F3/5-fold markers; WF AUC 0.7909 vs ~0.80 class), board 20/page,
+STATUS/VERDICT/FARM NET separate, model unchanged after ~84 further
+variants rejected. 10 independent judges, same 10 criteria order.
+R01 A [1,1,0.5,0.5,1,0,1,1,1,1]=8.0 B [0.5,0.5,0,0,0.5,0,1,1,0.5,1]=5.0
+R02 A [0.5,0.5,0.5,0.5,0.5,0.5,1,1,0.5,0.5]=6.0 B [0.5,0.5,0,0,0.5,0.5,0.5,0.5,0.5,0.5]=4.0
+R03 A [1,1,0.5,0.5,1,0.5,1,1,0.5,0.5]=7.5 B [0.5,0.5,0,0.5,1,0.5,0.5,1,0.5,0.5]=5.5
+R04 A [1,1,0.5,1,0.5,0.5,1,1,0.5,0.5]=7.5 B [0.5,0.5,0,0.5,0.5,0,0.5,1,0.5,0.5]=4.5
+R05 A [1,1,0.5,0.5,1,0.5,1,1,0.5,1]=8.0 B [0.5,0.5,0,0.5,1,0,1,1,0.5,0.5]=5.5
+R06 A [0.5,1,0.5,0.5,1,0.5,1,1,0.5,0.5]=7.0 B [0.5,0.5,0,0.5,0.5,0.5,0.5,1,0.5,0.5]=5.0
+R07 A [1,1,0.5,0.5,1,0.5,1,1,0.5,1]=8.0 B [1,0.5,0,0.5,0.5,0,1,0.5,0.5,0.5]=5.0
+R08 A [0.5,0.5,0.5,0.5,0.5,0.5,1,1,0.5,0.5]=6.0 B [0.5,0.5,0,0.5,0.5,0.5,0.5,1,0.5,0.5]=5.0
+R09 A [0.5,1,0,0,0.5,0.5,1,1,0.5,0.5]=5.5 B [0.5,1,0,0.5,0.5,0.5,1,1,0.5,0.5]=6.0
+R10 A [0.5,1,0,0.5,1,0.5,1,1,1,0.5]=7.0 B [0.5,1,0,0.5,0.5,0.5,1,1,0.5,0.5]=6.5
+Average A = 70.5/10 = 7.05/10 (gate 7.0 met in this panel).
+Average B = 52.0/10 = 5.20/10 — BELOW gate 7.0.
+Weakest axes: odds held-out and value evidence (WF 0.7909 under ~0.80
+class; gate value max-fold 2.8642x over ~2.6x, 5-fold 3.4531x; ~180
+variants selected on same splits, no untouched holdout). Headline band
+noted by judges as not summarising own folds. NOT LOLOS; do not submit.

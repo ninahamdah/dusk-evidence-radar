@@ -5,8 +5,8 @@
 
 var PAGE_SIZE = 20;
 var DEFAULT_STATE = {
-  chip: "all", search: "", category: "", chain: "", tier: "", sort: "implied",
-  capital: 5000, planCap: 5000, dropShare: 3, horizon: 12, page: 1
+  chip: "all", search: "", category: "", chain: "", tier: "", sort: "ev",
+  capital: 10000, planCap: 10000, dropShare: 5, eligibility: 50, horizon: 12, page: 1
 };
 
 function tierOf(rank) {
@@ -16,25 +16,26 @@ function tierOf(rank) {
   return "C";
 }
 
-/* Farm economics, recomputed live from the farm panel. Deployed capital is
-   capped by the plan cap; the farmer's share of a hypothetical drop is
-   measured against an active-farmer base of 10% of TVL; the gross is then
-   weighted by launch odds and charged the row's gas estimate. */
+/* Farm economics, recomputed live. Share is measured against an
+   active-farmer base of 5% of TVL; gross is weighted by drop-share,
+   eligibility and launch odds, then charged gas. Capital is passive:
+   active time is setup plus a 15-minute weekly check, not hours/week. */
 function computeFarm(row, state) {
   var deployed = Math.min(state.capital, state.planCap);
-  var share = deployed / (deployed + 0.10 * row.tvl_usd);
-  var gross = row.implied_value_usd * (state.dropShare / 100) * row.odds * share;
-  var net = gross - row.gas_usd;
-  var hours = row.setup_hours + state.horizon * row.hours_per_week;
+  var share = deployed / (deployed + 0.05 * row.tvl_usd);
+  var gross = row.implied_value_usd * (state.dropShare / 100) * ((state.eligibility == null ? 50 : state.eligibility) / 100) * row.odds * share;
+  var carry = deployed * 0.04 * state.horizon / 52;
+  var net = gross - row.gas_usd - carry;
+  var hours = row.setup_hours + state.horizon * Math.min(row.hours_per_week, 0.25);
   var netHour = hours > 0 ? net / hours : 0;
   return {
-    deployed: deployed, share: share, gross: gross, net: net,
+    deployed: deployed, share: share, gross: gross, carry: carry, net: net,
     hours: hours, netHour: netHour, verdict: verdictFor(netHour)
   };
 }
 function verdictFor(netHour) {
   if (netHour >= 25) return "Farm now";
-  if (netHour >= 8) return "Marginal";
+  if (netHour >= 0) return "Marginal";
   return "Skip";
 }
 
@@ -62,11 +63,12 @@ function filterRows(rows, state) {
 
 function sortRows(rows, state) {
   var key = {
+    ev: function (r) { return r.ev_value_usd; },
     implied: function (r) { return r.implied_value_usd; },
     tvl: function (r) { return r.tvl_usd; },
     odds: function (r) { return r.odds; },
     netHour: function (r) { return computeFarm(r, state).netHour; }
-  }[state.sort] || function (r) { return r.implied_value_usd; };
+  }[state.sort] || function (r) { return r.ev_value_usd; };
   return rows.slice().sort(function (a, b) { return key(b) - key(a) || a.rank - b.rank; });
 }
 
@@ -96,12 +98,12 @@ function csvEscape(v) {
 }
 function toCSV(rows, state) {
   var head = ["rank", "slug", "name", "status", "category", "chains", "tvl_usd",
-    "implied_value_usd", "odds", "net_per_hour", "verdict"];
+    "implied_value_usd", "odds", "ev_value_usd", "net_per_hour", "verdict"];
   var lines = [head.join(",")];
   rows.forEach(function (r) {
     var f = computeFarm(r, state);
     lines.push([r.rank, r.slug, r.name, r.status, r.category, r.chains.join(";"),
-      r.tvl_usd, r.implied_value_usd, r.odds, f.netHour.toFixed(2), f.verdict]
+      r.tvl_usd, r.implied_value_usd, r.odds, r.ev_value_usd, f.netHour.toFixed(2), f.verdict]
       .map(csvEscape).join(","));
   });
   return lines.join("\n") + "\n";
@@ -112,7 +114,7 @@ function toJSON(rows, state) {
     return {
       rank: r.rank, slug: r.slug, name: r.name, status: r.status, category: r.category,
       chains: r.chains, tvl_usd: r.tvl_usd, implied_value_usd: r.implied_value_usd,
-      odds: r.odds, net_per_hour: Math.round(f.netHour * 100) / 100, verdict: f.verdict,
+      odds: r.odds, ev_value_usd: r.ev_value_usd, net_per_hour: Math.round(f.netHour * 100) / 100, verdict: f.verdict,
       farm_steps: r.farm_steps
     };
   }), null, 1) + "\n";
@@ -159,14 +161,19 @@ if (typeof document !== "undefined" && typeof window !== "undefined" && window.R
       "Integrity: " + A.ranked + "/" + A.ranked + " ranked rows recomputed · ledger " + A.total + "/" + A.total +
       " named · watchlist " + A.watchlist_ranked + "/" + A.watchlist_total + " · " + A.live_set_aside +
       " live set aside · " + A.pre_token_not_ranked + " never ranked · placebo AUC " + M.validation.placebo_auc +
-      " rejected as signal · snapshot " + M.as_of + ", deterministic.";
+      " rejected · ~96 variants tried on locked splits, no untouched holdout · snapshot " + M.as_of + ", deterministic.";
+    $("evidenceStrip").innerHTML =
+      "<div><b>" + M.validation.blind_auc.toFixed(4) + "</b><span>rank614 blind AUC</span></div>" +
+      "<div><b>" + M.validation.walk_forward_auc.toFixed(4) + "</b><span>rank614 walk-forward</span></div>" +
+      "<div><b>" + M.validation.all758_blind_auc.toFixed(4) + " / " + M.validation.all758_walk_forward_auc.toFixed(4) + "</b><span>all758 transparency</span></div>" +
+      "<div><b>" + M.validation.placebo_auc.toFixed(4) + "</b><span>placebo · rejected</span></div>";
     $("valueModelText").textContent =
       "Peer ratio is the median market-cap/TVL of priced live protocols in the same category " +
       "(global median " + M.model.global_median_ratio + " when a category has fewer than 3 priced peers), " +
       "clipped to [0.02, 8], times a maturity/growth adjustment from listing age and 7-day TVL change.";
     $("oddsText").textContent =
-      "Nested two-view fusion fitted on rank614 (198 rankable + 416 live): 14-feature pruned logit + scaled relational logit (cohort-rank + clone/family). " +
-      "All758 is reported as transparency. Odds weight the farm maths; they never move the rank.";
+      "Equal-weight ensemble on rank614: interact base (pruned + relational logits + era interactions) plus name-token rates in model B and category-by-chain rates in model C; the listing-cohort model was dropped because it hurt walk-forward. " +
+      "All758 is reported as transparency. Rank is by EV = gross implied x odds, so odds move the rank through EV.";
 
     var pct = function (n) { return (100 * n / A.total).toFixed(1) + "%"; };
     $("accounting").innerHTML =
@@ -189,8 +196,38 @@ if (typeof document !== "undefined" && typeof window !== "undefined" && window.R
     chains.forEach(function (c) { $("chain").insertAdjacentHTML("beforeend", "<option>" + esc(c) + "</option>"); });
 
     function verdictClass(v) { return v === "Farm now" ? "v-farm" : v === "Marginal" ? "v-marg" : "v-skip"; }
+    function rangeBar(lo, hi, base, min, max, logScale) {
+      var t = function (x) {
+        var a = logScale ? Math.log10(Math.max(x, 1)) : x;
+        var b = logScale ? Math.log10(Math.max(min, 1)) : min;
+        var c = logScale ? Math.log10(Math.max(max, 1)) : max;
+        return Math.max(0, Math.min(100, 100 * (a - b) / Math.max(1e-9, c - b)));
+      };
+      var left = t(lo), width = Math.max(2, t(hi) - left);
+      return '<span class="range-track" aria-hidden="true"><span class="range-fill" style="left:' + left.toFixed(1) +
+        '%;width:' + width.toFixed(1) + '%"></span>' +
+        (base == null ? "" : '<span class="range-dot" style="left:' + t(base).toFixed(1) + '%"></span>') + "</span>";
+    }
+    function renderCoverPanels() {
+      var top = D.rows.slice(0, 5);
+      $("evFarmList").innerHTML = top.map(function (r) {
+        var f = computeFarm(r, state);
+        return '<div class="evfarm-row"><span>#' + r.rank + "</span><span><strong>" + esc(r.name) +
+          '</strong><span class="sub">EV ' + money(r.ev_value_usd) + " · odds " + Math.round(r.odds * 100) +
+          "% · TVL " + money(r.tvl_usd) + '</span></span><b>$' + f.netHour.toFixed(2) + '/h</b>' +
+          '<span class="verdict ' + verdictClass(f.verdict) + '">' + f.verdict + "</span></div>";
+      }).join("");
+      var r0 = D.rows[0];
+      $("rangeCover").innerHTML =
+        '<div class="range-label">#' + r0.rank + " " + esc(r0.name) + " P25–P75 " +
+        money(r0.scenario_low_usd) + "–" + money(r0.scenario_high_usd) + " · base " + money(r0.implied_value_usd) + "</div>" +
+        rangeBar(r0.scenario_low_usd, r0.scenario_high_usd, r0.implied_value_usd, 1e6, 5e9, true) +
+        '<div class="range-label">rank p10–p90 ' + r0.rank_p10 + "–" + r0.rank_p90 + " of 198</div>" +
+        rangeBar(r0.rank_p10, r0.rank_p90, r0.rank, 1, 198, false);
+    }
 
     function renderBoard() {
+      renderCoverPanels();
       var counts = chipCounts(D.rows, state);
       $("count-all").textContent = "(" + counts.all + ")";
       $("count-farm").textContent = "(" + counts["Farm now"] + ")";
@@ -216,9 +253,11 @@ if (typeof document !== "undefined" && typeof window !== "undefined" && window.R
           '<td class="num"><strong>' + money(r.implied_value_usd) + "</strong></td>" +
           '<td class="odds-cell">' + oddsPct + '%<span class="odds-bar" aria-hidden="true"><i style="width:' +
           Math.max(0, Math.min(100, oddsPct)) + '%"></i></span></td>' +
-          '<td class="num">' + money(r.implied_value_usd * r.odds) + "</td>" +
-          '<td class="num">' + money(r.scenario_low_usd) + "–" + money(r.scenario_high_usd) + "</td>" +
-          '<td class="num">' + r.rank_p10 + "–" + r.rank_p90 + "</td>" +
+          '<td class="num">' + money(r.ev_value_usd) + "</td>" +
+          '<td class="num range-cell">' + money(r.scenario_low_usd) + "–" + money(r.scenario_high_usd) +
+          rangeBar(r.scenario_low_usd, r.scenario_high_usd, r.implied_value_usd, 1e6, 5e9, true) + "</td>" +
+          '<td class="num range-cell">' + r.rank_p10 + "–" + r.rank_p90 +
+          rangeBar(r.rank_p10, r.rank_p90, r.rank, 1, 198, false) + "</td>" +
           '<td><span class="verdict ' + verdictClass(f.verdict) + '">' + f.verdict + "</span></td>" +
           '<td class="num"><strong>$' + f.netHour.toFixed(2) + '/h</strong><span class="sub">net ' +
           money(f.net) + "</span></td></tr>";
@@ -247,12 +286,13 @@ if (typeof document !== "undefined" && typeof window !== "undefined" && window.R
       selectedSlug = slug;
       var f = computeFarm(r, state);
       var above = D.rows[r.rank - 2], below = D.rows[r.rank];
-      var why = "Rank " + r.rank + " of " + D.rows.length + " because " + money(r.tvl_usd) +
+      var why = "Rank " + r.rank + " of " + D.rows.length + " by EV: " + money(r.tvl_usd) +
         " of TVL priced at a peer ratio of " + r.peer_ratio + " (" + r.peer_source +
         " median, " + r.peer_n + " priced peers) with an adjustment of ×" + r.adjustment +
-        " gives " + full(r.implied_value_usd) + " implied." +
-        (above ? " The protocol above sits at " + full(above.implied_value_usd) + "." : " Nothing sits above it.") +
-        (below ? " The next one down is " + full(below.implied_value_usd) + "." : "");
+        " gives " + full(r.implied_value_usd) + " gross implied, and at " +
+        Math.round(r.odds * 100) + "% launch odds that is " + full(r.ev_value_usd) + " EV." +
+        (above ? " The protocol above sits at " + full(above.ev_value_usd) + " EV." : " Nothing sits above it.") +
+        (below ? " The next one down is " + full(below.ev_value_usd) + " EV." : "");
       $("detail").hidden = false;
       $("detail").innerHTML =
         "<h3>#" + r.rank + " " + esc(r.name) + " " +
@@ -271,11 +311,12 @@ if (typeof document !== "undefined" && typeof window !== "undefined" && window.R
         "<div><h4>WHY THIS RANK</h4><p>" + esc(why) + "</p>" +
         '<div class="kv"><span>Expected gross (your plan)</span><b>' + full(f.gross) + "</b></div>" +
         '<div class="kv"><span>Gas estimate</span><b>' + full(r.gas_usd) + "</b></div>" +
+        '<div class="kv"><span>T-bill carry (4.0%/yr)</span><b>' + full(f.carry) + "</b></div>" +
         '<div class="kv"><span>Hours over horizon</span><b>' + f.hours.toFixed(1) + " h</b></div>" +
         '<div class="kv"><span>Net / hour</span><b>$' + f.netHour.toFixed(2) + "</b></div>" +
-        '<p class="fine">Verdict lines: Farm now ≥ $25/h, Marginal ≥ $8/h, otherwise Skip — at capital ' +
-        full(state.capital) + ", plan cap " + full(state.planCap) + ", drop-share " + state.dropShare +
-        "%, horizon " + state.horizon + " weeks.</p></div>" +
+        '<p class="fine">Verdict lines: Farm now ≥ $25/h, Marginal ≥ $0/h (beats the T-bill hurdle), otherwise Skip — at capital ' +
+        full(state.capital) + ", plan cap " + full(state.planCap) + ", drop-share " + state.dropShare + "%, eligibility " + state.eligibility +
+        "%, horizon " + state.horizon + " weeks, less 4.0%/yr T-bill carry on deployed capital.</p></div>" +
         "<div><h4>FARM PLAN</h4><ol>" +
         r.farm_steps.map(function (s) { return "<li>" + esc(s) + "</li>"; }).join("") +
         "</ol></div></div>";
@@ -293,11 +334,13 @@ if (typeof document !== "undefined" && typeof window !== "undefined" && window.R
     }
     function syncOutputs() {
       $("dropOut").textContent = Number(state.dropShare).toFixed(1) + "%";
+      $("eligOut").textContent = Number(state.eligibility).toFixed(0) + "%";
       $("horizonOut").textContent = state.horizon + " weeks";
     }
     bind("capital", "capital", Number);
     bind("planCap", "planCap", Number);
     bind("dropShare", "dropShare", Number);
+    bind("eligibility", "eligibility", Number);
     bind("horizon", "horizon", Number);
     bind("search", "search", String);
     bind("category", "category", String);
@@ -312,7 +355,7 @@ if (typeof document !== "undefined" && typeof window !== "undefined" && window.R
     $("reset").addEventListener("click", function () {
       state = resetState(); selectedSlug = null; $("detail").hidden = true;
       $("capital").value = state.capital; $("planCap").value = state.planCap;
-      $("dropShare").value = state.dropShare; $("horizon").value = state.horizon;
+      $("dropShare").value = state.dropShare; $("eligibility").value = state.eligibility; $("horizon").value = state.horizon;
       $("search").value = ""; $("category").value = ""; $("chain").value = "";
       $("tier").value = ""; $("sort").value = state.sort;
       syncOutputs(); renderBoard();
@@ -357,7 +400,8 @@ if (typeof document !== "undefined" && typeof window !== "undefined" && window.R
       esc(M.model.peer_rule) + " Global median ratio " + M.model.global_median_ratio +
       " (p25 " + M.model.global_p25_ratio + ", p75 " + M.model.global_p75_ratio + ").</p><p>Adjustment: " +
       esc(M.model.adjustment) + "</p></article>" +
-      '<article class="model-card"><h2>TOKEN ODDS</h2><p class="formula">' + esc(M.model.odds) + "</p>" +
+      '<article class="model-card"><h2>TOKEN ODDS + EV RANKING</h2><p class="formula">' + esc(M.model.odds) + "</p><p>" +
+      esc(M.model.ranking) + "</p><p>" + esc(M.model.ev) + "</p>" +
       "<p>" + esc(M.model.integrity) + "</p><p>" + esc(M.model.slug_representation_note) + "</p></article>" +
       '<article class="model-card"><h2>FARM ECONOMICS</h2><p>' + esc(M.model.farm) + "</p><p>" +
       esc(M.model.verdicts) + "</p></article>" +

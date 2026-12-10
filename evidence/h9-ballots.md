@@ -719,3 +719,24 @@ Weakest axes: odds held-out and value evidence (WF 0.7909 under ~0.80
 class; gate value max-fold 2.8642x over ~2.6x, 5-fold 3.4531x; ~180
 variants selected on same splits, no untouched holdout). Headline band
 noted by judges as not summarising own folds. NOT LOLOS; do not submit.
+
+## Revision 4 four-model + huber value duel (2026-12-11, gas nina 05:07 WIB)
+Candidate: four-model odds blind 0.8603 WF 0.7952 WF Brier 0.2013;
+value huber pooled 2.4688x F1 2.3956x F3 2.4688x 5-fold 3.4371x
+rand5 3.8236x; counts 14/27/157; pool EV $130.6M; window3 not
+integrated. 10 independent judges, cover image + facts vs recorded
+opponent profiles (not image-vs-image), same 10 criteria order.
+R01 A [0.5,1,0.5,0.5,0,1,1,1,0.5,1]=7.0 B [0.5,0.5,0,0.5,0.5,0.5,0.5,0.5,0,0.5]=4.5
+R02 A [0.5,1,1,0.5,1,0.5,0.5,1,0.5,0.5]=7.0 B [0.5,0.5,0,0.5,0.5,0.5,0.5,0.5,0,0.5]=4.0
+R03 A [1,1,0.5,0.5,0,1,1,1,0.5,1]=7.5 B [0.5,0.5,0,0.5,0,0.5,0.5,0.5,0,0.5]=3.5
+R04 A [1,0.5,1,0.5,1,0.5,1,1,0,0.5]=7.0 B [0.5,0.5,0,0.5,0.5,0.5,0.5,1,0,1]=5.0
+R05 A [0.5,1,1,0.5,0,1,1,1,0.5,1]=7.5 B [0.5,0.5,0,0.5,0,0.5,0.5,0.5,0,0.5]=3.5
+R06 A [1,1,1,0.5,0,1,1,1,0.5,1]=8.0 B [0.5,0.5,0.5,0.5,0,0.5,0.5,0.5,0,0.5]=4.0
+R07 A [0.5,0.5,1,0.5,0,1,1,1,0.5,1]=7.0 B [0.5,0.5,0,0.5,0,0.5,0.5,1,0,0.5]=4.0
+R08 A [1,0.5,0.5,0.5,0,1,1,1,0.5,1]=7.0 B [0.5,0.5,0,0.5,0.5,0.5,0.5,1,0,0.5]=4.5
+R09 A [1,1,1,0.5,0.5,1,1,1,0.5,1]=8.5 B [0.5,0.5,0,0.5,0.5,0.5,0.5,0.5,0,0.5]=4.0
+R10 A [1,1,0.5,0.5,0.5,1,1,1,0.5,1]=8.0 B [0.5,0.5,0,0.5,0.5,0.5,0.5,1,0,0.5]=4.5
+Average A = 74.5/10 = 7.45/10 (gate 7.0 met in this panel).
+Average B = 41.5/10 = 4.15/10 — BELOW gate 7.0.
+Weakest axes vs top 1-3: odds held-out (WF 0.7952 under ~0.80),
+visual polish (dense cover), farm selectivity. NOT LOLOS; do not submit.

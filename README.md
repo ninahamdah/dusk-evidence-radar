@@ -5,29 +5,39 @@
 [![reward](https://make.fun/badge/token-radar-01/ninahamdah/dusk-evidence-radar/reward.svg)](https://make.fun/bounty/token-radar-01?utm_source=github&utm_medium=readme&utm_campaign=token-radar-01)
 
 A token-launch radar for the make.fun `token-radar-01` bounty. It reads the
-frozen protocol snapshot, ranks the protocols that record no token yet by an
-implied launch value derived from live peers, and turns each ranking into a
+frozen protocol snapshot, ranks the protocols that record no token yet by EV
+(gross implied launch value × launch odds), and turns each ranking into a
 concrete weekly farm plan with live economics.
 
 ## What it does
 
 - Scores and ranks every rankable pre-token protocol in the snapshot — 198
-  by implied value, including all 40 watchlist protocols. Bridge, liquid
+  by EV (`ev_value_usd = round(implied_value_usd × odds)`; odds from the
+  rank614 ensemble below, horizon = probability of recording a live token,
+  undiscounted at launch), including all 40 watchlist protocols. Bridge, liquid
   staking/restaking, restaked-BTC and CEX categories, version-suffixed,
   wrapped/staked/staking and exchange-prefixed names are never ranked.
 - Prices a hypothetical launch as TVL × the median market-cap/TVL of priced
   live peers in the same category (global median when a category has fewer
   than three priced peers), clipped to [0.02, 8], times a maturity/growth
   adjustment built from listing age and 7-day TVL change.
-- Estimates launch odds with a nested two-view fusion fitted on the rank614
-  gate universe (198 rankable + 416 live-token): a 14-feature pruned logit
-  plus a scaled relational logit retaining cohort-rank and clone/family
-  signals. Coefficients are fitted (standardised, L2 lambda=3), the fusion
-  weight is chosen by inner out-of-fold AUC only, and no market-cap, symbol
-  or gecko feature is used. Held-out: rank614 blind AUC 0.8573, walk-forward
-  0.7502; all758 transparency blind 0.8009, walk-forward 0.7176.
-- Lets the reader set capital, a plan cap, drop-share and horizon; every
-  net-per-hour figure and Farm now / Marginal / Skip verdict recomputes live.
+- Estimates launch odds with an logit-averaged two-model ensemble on rank614
+  (198 rankable + 416 live-token): a shared interact base (14-feature pruned
+  logit + scaled relational logit + era interactions), plus name-token
+  live-rates in model B and
+  category-by-chain live-rates in model C. Standardised, L2 lambda=4.5, rate prior weight 16, logit-averaged, no market-cap/symbol/gecko feature. Held-out: rank614 blind
+  AUC 0.8548, walk-forward 0.7912; all758 transparency 0.7900 / 0.7565.
+- Lets the reader set capital, a plan cap, drop-share, eligibility and horizon
+  (defaults re-based: $10,000 / $10,000 / 12 weeks, less 4.0%/yr T-bill carry
+  on deployed capital); every net-per-hour figure and Farm now / Marginal /
+  Skip verdict recomputes live. Verdict lines: Marginal ≥ $0/h is the
+  break-even hurdle (net already deducts gas + T-bill carry, so ≥ $0 beats
+  parking the capital in T-bills); Farm now ≥ $25/h is the wage hurdle for
+  the active time (setup + 15-minute weekly check) and odds uncertainty —
+  roughly $100–$150 net over 12 weeks at the defaults, ~1–1.5% above the
+  carry already charged. Sensitivity: pre-re-base counts 11/29/158, old $8
+  line with carry collapses Marginal to 4, re-based lines give 11/14/173
+  (see `VALIDATION.md`).
 - Accounts for the whole snapshot: 758 = 198 ranked + 416 live-token set
   aside + 144 pre-token never ranked (wrapped/bridge/CEX/version/exchange),
   with a ledger naming every protocol.

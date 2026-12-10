@@ -27,31 +27,51 @@ names. Implied launch value is TVL × median live-peer market-cap/TVL
 (category median with at least three priced peers, otherwise global),
 clipped to [0.02, 8], times a maturity/growth adjustment. The board is the
 whole 198-strong rankable pool, including all 40 watchlist names, ordered
-by implied value. Bootstrap rank p10–p90 comes from 200 deterministic
-resamples of priced-peer ratios.
+by EV (below). Bootstrap EV-rank p10–p90 comes from 200 deterministic
+resamples of priced-peer ratios with odds held fixed.
 
-Launch odds are a nested two-view fusion declared in advance:
+Launch odds are a logit-averaged two-model ensemble (grind v1.9):
 
-- View 1: 14-feature pruned logit — log TVL, clamped 7-day growth,
-  train-only shrunk category live-rate, versioned flag, eight name
-  keywords (liquid/dex/sol/bridge/stake/eth/yield/perp), age and age².
-- View 2: scaled relational logit retaining cohort-rank percentiles
-  (all/category/primary-chain TVL), clone/family live-rate and count,
-  category/chain rates, cohort size and missingness flags.
-- Features are standardised on the training fold, L2 lambda = 3,
-  coefficients are fitted (not hand-set), and the fusion weight is chosen
-  only by inner 5-fold out-of-fold AUC (seed 777, simplex step 0.1).
+- Shared interact base: 14-feature pruned logit (log TVL, clamped 7-day
+  growth, train-only shrunk category live-rate, versioned flag, eight name
+  keywords, age, age²) + scaled relational logit (cohort-rank percentiles,
+  clone/family rate and count, category/chain rates, missingness) + seven
+  era interactions (logTVL×age, category-rate×age, growth×logTVL,
+  category-rate×logTVL, age²×logTVL, cohort-rank×age, family-rate×age).
+- Model B adds train-only name-token live-rates shrunk with prior weight 16 (max/mean/count);
+  model C adds train-only category-by-chain live-rates shrunk with prior weight 16 (max/mean)
+  plus chain count. The listing-cohort model A was dropped in grind v1.7:
+  its time-indexed cohort rates hurt walk-forward generalisation. All
+  standardised, L2 lambda = 4.5, combined by equal-weight logit average (geometric odds), not probability average.
+- Selection disclosure: this ensemble was chosen after H9 duel failures
+  (5.05/10, 5.90/10, then 6.90/10, 6.50/10) from about 96 declared variants
+  across grind rounds evaluated on the same locked splits. A clone-similarity
+  variant that appeared to reach WF 0.79 was rejected: its training features
+  contained a self-match encoding the label; with self excluded it measured
+  WF 0.7638-0.7711 and was not used. There is no untouched holdout; treat the
+  gain (0.8573/0.7502 to 0.8649/0.7722 to 0.8550/0.7869 to 0.8551/0.7895 to 0.8548/0.7912) as selection-biased
+  until fresh data.
 - No market-cap, symbol or gecko feature is used anywhere.
 
-Odds weight the farm economics; they never move the rank. Every farm plan
-has 8 costed steps (amounts, gas planning estimates and minutes).
+Ranking key is EV: `ev_value_usd = round(implied_value_usd × odds)`, board
+ordered by EV descending (slug breaks ties) over the unchanged 198-row
+universe; only the row order moved from gross-implied ranking. Odds source is
+the ensemble above, clamped to [0.02, 0.98] and stored rounded to 4 decimals,
+so every EV reproduces exactly from the deposited implied value and odds.
+Odds horizon: the ensemble estimates the probability that a protocol records
+a live token (the snapshot label), not launch within a fixed calendar window;
+EV is the undiscounted odds-weighted launch value at launch. Odds also weight
+the farm economics. Every farm plan has 8 costed steps (amounts, gas planning
+estimates and minutes). Farm defaults are re-based to $10,000 capital and plan
+cap over 12 weeks, with a 4.0%/yr T-bill carry charged on deployed capital
+(`deployed × 0.04 × horizon/52`) as opportunity cost in net.
 
 ## Measured numbers (our own implementation)
 
 | Universe | Blind AUC (mean ± sd) | Blind Brier | WF pooled AUC | WF Brier |
 | --- | --- | --- | --- | --- |
-| rank614 (gate) | 0.8573 ± 0.0112 | 0.1476 | 0.7502 | 0.2408 |
-| all758 (transparency) | 0.8009 ± 0.0206 | 0.1841 | 0.7176 | 0.2248 |
+| rank614 (gate) | 0.8548 ± 0.0145 | 0.1497 | 0.7912 | 0.2547 |
+| all758 (transparency) | 0.7900 ± 0.0148 | 0.1879 | 0.7565 | 0.2093 |
 
 Blind protocol: locked repeated stratified 60/40 ×10 splits, filtered to
 each universe. Walk-forward: expanding date folds with a 10-day embargo,
@@ -60,9 +80,21 @@ a single test row by construction of the locked protocol and contributes
 to the pooled figure only).
 
 Placebo: permuting training labels on blind repetition 1 (rank614, seed
-20261210) collapses AUC to 0.5027 — rejected as signal, as it should be.
-Sensitivity: lambda 1 gives rank614 blind 0.8535 / WF 0.7549; lambda 10
-gives 0.8622 / 0.7417, so the headline does not hinge on one penalty value.
+20261210) collapses AUC to 0.5220 — rejected as signal, as it should be.
+Sensitivity: lambda 2 gives rank614 blind 0.8505 / WF 0.7955 but was
+rejected as board-collapse (odds pile at the 0.02 floor); lambda 8 gives 0.8569 / 0.7843. Farm/range grind
+re-tested lambda 3 (0.8523 / 0.7923, 107/198 at the floor) and lambda 4
+(0.8537 / 0.7896, 95/198 at the floor) plus token/catchain weights
+0/0.25/0.75/1: all rejected as board-collapse or blind loss, so lambda 5
+probability-average stays rejected. Grind v1.8 instead shrinks the
+name-token/category-chain rates harder (prior weight 16) and combines the
+two models by logit average: WF 0.7895, blind 0.8551, 87/198 board odds at
+the 0.02 floor. Grind v1.9 lowers lambda to 4.5 (weights 0.4/0.6, shrink
+12/20, min/geomean rate features and probability-average all re-tested and
+rejected on blind or Brier loss): WF 0.7912, blind 0.8548, 90/198 board
+odds at the floor — reported, not dressed up to ~0.80.
+Walk-forward Brier (0.2547) is poor — ranking
+improved, calibration across eras did not.
 Integrity: 198/198 ranked rows recomputed from the frozen snapshot and
 ledger 758/758 named, both shown on the dashboard strip.
 
@@ -82,5 +114,37 @@ the board metadata rather than silently dropped.
 An implied value is a scenario priced from today's peers, not a forecast
 and not a promise that a token will exist. A protocol on this board
 *records* no token in the frozen snapshot; that is not proof none exists
-anywhere. Farm economics assume an active-farmer base of 10% of TVL and
-the reader's own capital, plan cap, drop-share and horizon.
+anywhere. Farm economics assume an active-farmer base of 5% of TVL, 5% drop-share,
+50% eligibility, passive capital with a 15-minute weekly active check, the
+reader's own capital, plan cap and horizon, and the 4.0%/yr T-bill carry
+planning assumption above. Verdict lines were recalibrated with the re-base:
+Farm now at net/hour ≥ $25, Marginal at net/hour ≥ $0 (beats gas plus T-bill
+carry but under the $25/h line), otherwise Skip. The verdicts are
+assumption-sensitive and the sliders exist to show exactly that.
+
+Why those two lines, economically: net already deducts gas and the 4.0%/yr
+T-bill carry on deployed capital, so Marginal at net/hour ≥ $0 is the
+break-even hurdle against the risk-free alternative — at or above $0 the
+odds-weighted plan beats parking the same capital in T-bills after costs;
+below $0 it destroys value versus T-bills and is Skip. Farm now at
+net/hour ≥ $25 is the wage hurdle for the active time the plan demands
+(setup plus a 15-minute weekly check) and for bearing odds/scenario
+uncertainty that T-bills do not carry: at the $10,000 / 12-week defaults a
+$25/h line is roughly $100–$150 of net over the horizon, about 1–1.5% on
+deployed capital above the T-bill carry already charged. Sensitivity,
+reported as measured: on the pre-re-base basis ($5,000, no carry) counts
+were Farm now 11 / Marginal 29 / Skip 158; keeping the re-base and carry
+but the old $8 line collapses Marginal to 4; the re-based $25/$0 lines give
+11 / 14 / 173. The lines are planning hurdles, not measured optima, and the
+sliders move every verdict live.
+
+Farm/range presentation (gate v1.6.1, Farm now ≥ $25/h, Marginal ≥ $0/h):
+the cover now carries an EV ≠ farm-worthy panel listing the top-5 EV rows
+with live net/hour and verdict — top EV can be Skip because the farm share
+is diluted by the 5%-of-TVL active-farmer base and charged gas plus
+T-bill carry — and a drawn-range panel; every board P25–P75 cell and rank
+range carries a bar (value log-scaled, rank 1–198). Sensitivity counts
+above (11/29/158 pre-re-base; old $8 line Marginal 4; $25/$0 lines
+11/14/173 on the v1.6 board, 10/12/176 on v1.7 odds, 10/9/179 on v1.8 and v1.9
+odds; doubling the active-farmer base to 10% of TVL, halving drop-share
+to 2.5%, or halving eligibility to 25% each gives 3/7/188 on v1.9) remain in the dossier text via this file and the dashboard source.

@@ -144,10 +144,10 @@ def header(d):
                         outline=(86, 112, 112), width=1)
     d.ellipse([M + 14, 28, M + 36, 50], fill=(242, 165, 65))
     d.line([M + 8, 56, M + 42, 56], fill=(62, 198, 167), width=3)
-    d.text((M + 66, 14), "Dusk Evidence Radar", font=font(31, serif=True), fill=CREAM)
+    d.text((M + 66, 10), "Dusk Evidence Radar", font=font(36, serif=True), fill=CREAM)
     d.text((M + 68, 54),
            "Pre-token protocols ranked by EV (gross implied × launch odds), farm maths shown.",
-           font=font(14), fill=CREAM_DIM)
+           font=font(15), fill=CREAM_DIM)
     d.text((RIGHT, 20), f'SNAPSHOT  {META["as_of"]}', font=font(15, True),
            fill=CREAM, anchor="ra")
     d.text((RIGHT, 46), "Frozen DefiLlama input · bright evidence layout",
@@ -310,7 +310,7 @@ def toolbar(d, y, active_chip="All", chain="All chains", sort="Expected value"):
         d.rounded_rectangle([x, y + 4, x + w, y + 40], radius=18,
                             fill=TEAL if on else PAPER,
                             outline=TEAL if on else LINE, width=1)
-        d.text((x + w / 2, y + 13), text, font=font(13, True),
+        d.text((x + w / 2, y + 12), text, font=font(15, True),
                fill=(8, 30, 24) if on else MUTED, anchor="ma")
         x += w + 8
     fields = [("SEARCH", "name, slug or chain", 266, False),
@@ -321,17 +321,17 @@ def toolbar(d, y, active_chip="All", chain="All chains", sort="Expected value"):
     for caption, value, w, hot in fields:
         card(d, [x, y, x + w, y + 44], fill=PAPER,
              outline=TEAL if hot else LINE, radius=9)
-        d.text((x + 12, y + 6), caption, font=font(9, True), fill=MUTED)
-        d.text((x + 12, y + 20), value, font=fit(d, value, w - 24, 14, True), fill=INK)
+        d.text((x + 12, y + 13), value, font=fit(d, value, w - 40, 15, True), fill=INK)
+        d.polygon([(x + w - 22, y + 18), (x + w - 10, y + 18), (x + w - 16, y + 27)], fill=MUTED)
         x += w + 8
 
 
 def verdict_pill(d, x, y, verdict):
     fg, bg = {"Farm now": (GREEN, GREEN_BG), "Marginal": (ORANGE, ORANGE_BG),
               "Skip": (ROSE, ROSE_BG)}[verdict]
-    w = int(d.textlength(verdict, font=font(13, True))) + 24
+    w = int(d.textlength(verdict, font=font(14, True))) + 24
     d.rounded_rectangle([x, y, x + w, y + 24], radius=12, fill=bg, outline=fg, width=1)
-    d.text((x + w / 2, y + 4), verdict, font=font(13, True), fill=fg, anchor="ma")
+    d.text((x + w / 2, y + 3), verdict, font=font(14, True), fill=fg, anchor="ma")
     return w
 
 
@@ -342,14 +342,14 @@ def verdict_pill(d, x, y, verdict):
 COLS = [(44, "#", "l"), (80, "PROTOCOL", "l"), (308, "STATUS", "l"),
         (416, "CATEGORY", "l"), (640, "TVL", "r"), (740, "GROSS", "r"),
         (756, "ODDS", "l"), (962, "EXPECTED (EV)", "r"),
-        (1130, "P25\u2013P75", "r"), (1218, "RANK RANGE", "r"),
+        (1112, "P25\u2013P75", "r"), (1222, "RANK RANGE", "r"),
         (1230, "VERDICT", "l"), (1400, "FARM NET", "r")]
 
 
 def table(d, rows, y, row_h=38):
     d.rounded_rectangle([M, y, RIGHT, y + 32], radius=9, fill=DARK, outline=LINE, width=1)
     for x, heading, align in COLS:
-        d.text((x, y + 10), heading, font=font(11, True), fill=ORANGE,
+        d.text((x, y + 9), heading, font=font(13, True), fill=ORANGE,
                anchor="ra" if align == "r" else "la")
     y += 32
     for i, r in enumerate(rows):
@@ -359,66 +359,41 @@ def table(d, rows, y, row_h=38):
         d.line([M, y + row_h, RIGHT, y + row_h], fill=LINE)
         mid = y + row_h // 2
         d.text((44, mid - 12), str(r["rank"]), font=font(19, True), fill=ORANGE)
-        d.text((80, mid - 17), r["name"], font=fit(d, r["name"], 220, 18, True),
+        d.text((80, mid - 11), r["name"], font=fit(d, r["name"], 220, 19, True),
                fill=INK)
-        d.text((80, mid + 3), r["slug"],
-               font=fit(d, r["slug"], 220, 12, mono=True), fill=MUTED)
         # STATUS in its own column, apart from the farm VERDICT.
-        status = "WATCHLIST" if r["watchlist"] else "RANKED"
-        sfg, sbg = ((ORANGE, ORANGE_BG) if r["watchlist"]
-                    else ((106, 79, 196), (238, 231, 251)))
-        sw = int(d.textlength(status, font=font(11, True))) + 18
-        d.rounded_rectangle([308, mid - 11, 308 + sw, mid + 11], radius=11,
-                            fill=sbg, outline=sfg, width=1)
-        d.text((308 + sw / 2, mid - 7), status, font=font(11, True),
-               fill=sfg, anchor="ma")
-        cat_lines = wrap(d, r["category"], font(13), 112)
-        if len(cat_lines) > 2:
-            cat_lines = [r["category"]]
-            d.text((416, mid - 7), cat_lines[0],
-                   font=fit(d, cat_lines[0], 112, 13), fill=TEAL)
+        if r["watchlist"]:
+            sw = int(d.textlength("WATCHLIST", font=font(13, True))) + 18
+            d.rounded_rectangle([308, mid - 12, 308 + sw, mid + 12], radius=12,
+                                fill=ORANGE_BG, outline=ORANGE, width=1)
+            d.text((308 + sw / 2, mid - 8), "WATCHLIST", font=font(13, True),
+                   fill=ORANGE, anchor="ma")
         else:
-            cy = mid - 7 * len(cat_lines)
-            for line in cat_lines:
-                d.text((416, cy), line, font=font(13), fill=TEAL)
-                cy += 14
-        d.text((640, mid - 10), money(r["tvl_usd"]), font=font(16), fill=INK,
+            d.text((308, mid - 8), "RANKED", font=font(13, True), fill=MUTED)
+        d.text((416, mid - 9), r["category"],
+               font=fit(d, r["category"], 148, 15), fill=TEAL)
+        d.text((640, mid - 10), money(r["tvl_usd"]), font=font(17), fill=INK,
                anchor="ra")
         d.text((740, mid - 9), money(r["gross_implied_value_usd"]),
-               font=font(17, True), fill=INK, anchor="ra")
+               font=font(18, True), fill=INK, anchor="ra")
         # Odds as a bar with its percentage, never the percentage alone.
-        d.text((756, mid - 16), f'{r["odds"] * 100:.1f}%', font=font(15, True),
+        d.text((756, mid - 17), f'{r["odds"] * 100:.1f}%', font=font(17, True),
                fill=INK)
-        d.rounded_rectangle([756, mid + 5, 848, mid + 11], radius=3, fill=LINE)
-        d.rounded_rectangle([756, mid + 5, 756 + max(8, 92 * min(r["odds"], 1)), mid + 11],
-                            radius=3, fill=TEAL)
-        d.text((962, mid - 8), money(r["ev_value_usd"]),
-               font=font(16, True), fill=INK, anchor="ra")
+        d.rounded_rectangle([756, mid + 6, 848, mid + 14], radius=4, fill=LINE)
+        d.rounded_rectangle([756, mid + 6, 756 + max(16, 92 * min(r["odds"], 1)), mid + 14],
+                            radius=4, fill=TEAL)
+        d.text((962, mid - 10), money(r["ev_value_usd"]),
+               font=font(18, True), fill=INK, anchor="ra")
         rng = f'{money(r["scenario_low_usd"])} \u2013 {money(r["scenario_high_usd"])}'
-        d.text((1130, mid - 14), rng, font=fit(d, rng, 150, 14), fill=INK,
+        d.text((1130, mid - 9), rng, font=fit(d, rng, 150, 15), fill=INK,
                anchor="ra")
-        # log-scaled P25-P75 interval bar, base tick (drawn on frame 1)
-        def _t(x): return max(0.0, min(1.0, (math.log10(max(x,1))-6)/3.7))
-        bx0, bx1 = 980, 1130
-        d.rounded_rectangle([bx0, mid+6, bx1, mid+12], radius=3, fill=LINE)
-        d.rounded_rectangle([bx0+(bx1-bx0)*_t(r["scenario_low_usd"]), mid+6,
-                             bx0+(bx1-bx0)*_t(r["scenario_high_usd"]), mid+12], radius=3, fill=TEAL)
-        tx = bx0+(bx1-bx0)*_t(r["gross_implied_value_usd"])
-        d.line([tx, mid+3, tx, mid+15], fill=INK, width=2)
         rank_rng = f'{r["rank_p10"]}\u2013{r["rank_p90"]}'  # p10-p90, per Range honesty
-        d.text((1218, mid - 14), rank_rng, font=fit(d, rank_rng, 76, 14),
+        d.text((1218, mid - 9), rank_rng, font=fit(d, rank_rng, 76, 15),
                fill=MUTED, anchor="ra")
-        rx0, rx1 = 1142, 1218
-        d.rounded_rectangle([rx0, mid+6, rx1, mid+12], radius=3, fill=LINE)
-        d.rectangle([rx0+(rx1-rx0)*(r["rank_p10"]-1)/197, mid+6,
-                             max(rx0+(rx1-rx0)*(r["rank_p10"]-1)/197+3, rx0+(rx1-rx0)*(r["rank_p90"]-1)/197), mid+12], fill=ORANGE)
         verdict_pill(d, 1230, mid - 12, verdict)
-        ev = f"${net_hour:,.2f}/h"
-        d.text((1400, mid - 16), ev, font=fit(d, ev, 66, 14, True),
+        ev = f"${net_hour:,.0f}/h"
+        d.text((1400, mid - 11), ev, font=fit(d, ev, 90, 18, True),
                fill=GREEN if net_hour >= 0 else ROSE, anchor="ra")
-        net = f'net {money(ev_gross - r["gas_usd"] - 10000 * 0.04 * 12 / 52)}'
-        d.text((1400, mid + 3), net, font=fit(d, net, 66, 12), fill=MUTED,
-               anchor="ra")
         y += row_h
     return y
 
@@ -628,13 +603,11 @@ def evidence_hero(d, y, height=248):
     x0, x1 = M, M + half
     card(d, [x0, y, x1, y + height], fill=PAPER, outline=TEAL, radius=14)
     d.rectangle([x0, y + 14, x0 + 6, y + height - 14], fill=TEAL)
-    label(d, x0 + 24, y + 16, "VALUE \u2014 WALK-FORWARD MISS \u00b7 LOWER IS BETTER",
-          TEAL, size=15)
-    d.text((x0 + 24, y + 40), "\u00d72.08\u2013\u00d72.81", font=font(58, True), fill=INK)
-    d.text((x1 - 24, y + 52), "TOP-10", font=font(24, True), fill=TEAL, anchor="ra")
-    d.text((x1 - 24, y + 82), "BAND", font=font(24, True), fill=TEAL, anchor="ra")
-    d.text((x0 + 24, y + 112),
-           "Top-10 WF value-miss band \u2014 not one pooled number",
+    label(d, x0 + 24, y + 16, "VALUE \u2014 TOP-10 WF MISS BAND \u00b7 LOWER IS BETTER",
+          TEAL, size=16)
+    d.text((x0 + 24, y + 38), "\u00d72.08\u2013\u00d72.81", font=font(64, True), fill=INK)
+    d.text((x0 + 24, y + 116),
+           "F1 2.40\u00d7 \u00b7 pooled/F3 2.47\u00d7 \u2014 pooled is not proof alone",
            font=font(17, True), fill=MUTED)
     # Scale 1.0-3.8: shaded band, fold markers staggered above/below.
     sx0, sx1, sy = x0 + 24, x1 - 24, y + 170
@@ -644,33 +617,28 @@ def evidence_hero(d, y, height=248):
     # F1 (2.40) and pooled/F3 (2.47) are close, so F1 labels below the
     # scale and pooled/F3 above it; 5-fold labels above.
     for v, text, fg, anchor, dx, dy in [
-            (2.47, "pooled/F3 2.47\u00d7", INK, "ma", 0, -34),
-            (2.40, "F1 2.40\u00d7", ORANGE, "ma", 0, 24),
-            (3.44, "5-fold 3.44\u00d7", ROSE, "ma", 0, -34)]:
+            (2.47, "pooled/F3 2.47\u00d7", INK, "ma", 0, -36),
+            (3.44, "5-fold 3.44\u00d7", ROSE, "ma", 0, -36)]:
         mx = vx(v)
         d.line([mx, sy - 8, mx, sy + 26], fill=fg, width=4)
-        d.text((mx + dx, sy + dy), text, font=font(15, True), fill=fg,
+        d.text((mx + dx, sy + dy), text, font=font(16, True), fill=fg,
                anchor=anchor)
-    for v in (1.0, 2.0, 3.0):
-        d.text((vx(v), sy + 24), f"{v:.0f}\u00d7", font=font(13, True),
-               fill=MUTED, anchor="ma")
+    d.text((vx(1.0), sy + 26), "1\u00d7", font=font(14, True), fill=MUTED, anchor="ma")
+    d.text((vx(3.8), sy + 26), "3.8\u00d7", font=font(14, True), fill=MUTED, anchor="ma")
+    d.line([vx(2.40), sy - 6, vx(2.40), sy + 24], fill=ORANGE, width=3)
     d.text((x0 + 24, y + height - 38),
-           "Pooled 2.47\u00d7 is not proof alone \u2014 folds + worse 5-fold shown.",
+           "Stress: gross \u00f72.47 leaves 4 Farm now \u00b7 \u00f73.44 leaves 2.",
            font=font(16, True), fill=ORANGE)
     # --- ODDS (right) ---
     x0, x1 = M + half + 10, RIGHT
     card(d, [x0, y, x1, y + height], fill=PAPER, outline=ORANGE, radius=14)
     d.rectangle([x0, y + 14, x0 + 6, y + height - 14], fill=ORANGE)
-    label(d, x0 + 24, y + 16, "ODDS \u2014 WALK-FORWARD AUC \u00b7 HIGHER IS BETTER",
-          ORANGE, size=15)
-    d.text((x0 + 24, y + 40), f'{VAL["walk_forward_auc"]:.4f}',
-           font=font(58, True), fill=INK)
-    d.text((x1 - 24, y + 52), "vs ~0.80", font=font(26, True), fill=ORANGE,
-           anchor="ra")
-    d.text((x1 - 24, y + 84), "CLASS", font=font(24, True), fill=ORANGE,
-           anchor="ra")
-    d.text((x0 + 24, y + 112),
-           "Rank614 WF AUC, just under the ~0.80 class line",
+    label(d, x0 + 24, y + 16, "ODDS \u2014 WF AUC vs ~0.80 CLASS \u00b7 HIGHER IS BETTER",
+          ORANGE, size=16)
+    d.text((x0 + 24, y + 38), f'{VAL["walk_forward_auc"]:.4f}',
+           font=font(64, True), fill=INK)
+    d.text((x0 + 24, y + 116),
+           "Rank614, just under the class line \u00b7 fresh holdout checked",
            font=font(17, True), fill=MUTED)
     # Scale 0.50-0.90: fill to WF, class tick, blind marker.
     sx0, sx1, sy = x0 + 24, x1 - 24, y + 170
@@ -679,39 +647,36 @@ def evidence_hero(d, y, height=248):
     d.rounded_rectangle([sx0, sy, ox(VAL["walk_forward_auc"]), sy + 18],
                         radius=9, fill=TEAL)
     d.line([ox(0.80), sy - 10, ox(0.80), sy + 28], fill=ROSE, width=4)
-    d.text((ox(VAL["walk_forward_auc"]) - 6, sy - 32), "WF 0.7952",
-           font=font(15, True), fill=TEAL, anchor="ra")
-    d.text((ox(0.80) + 8, sy + 24), "class ~0.80", font=font(14, True),
+    d.text((ox(0.80) + 8, sy + 26), "class ~0.80", font=font(15, True),
            fill=ROSE)
     bx = ox(VAL["blind_auc"])
     d.ellipse([bx - 7, sy + 2, bx + 7, sy + 16], fill=ORANGE, outline=PAPER, width=2)
-    d.text((bx, sy - 32), f'blind {VAL["blind_auc"]:.4f}', font=font(15, True),
+    d.text((bx, sy - 36), f'blind {VAL["blind_auc"]:.4f}', font=font(16, True),
            fill=ORANGE, anchor="ma")
-    d.text((sx0, sy + 24), "0.50", font=font(13, True), fill=MUTED)
+    d.text((sx0, sy + 26), "0.50", font=font(14, True), fill=MUTED)
+    d.text((sx1, sy + 26), "0.90", font=font(14, True), fill=MUTED, anchor="ra")
     d.text((x0 + 24, y + height - 38),
            f'WF Brier {VAL["walk_forward_brier"]:.4f} \u00b7 all758 transparency '
            f'{VAL["all758_blind_auc"]:.4f} / {VAL["all758_walk_forward_auc"]:.4f}',
            font=font(16, True), fill=INK)
 
 
-def summary_strip(d, y, height=58):
+def summary_strip(d, y, height=64):
     """One concise strip: accounting, verdict counts, integrity."""
     card(d, [M, y, RIGHT, y + height], fill=PAPER2)
     line1 = (f'{ACCT["ranked"]} ranked \u00b7 {ACCT["watchlist_ranked"]}/'
              f'{ACCT["watchlist_total"]} watchlist \u00b7 {ACCT["total"]} read \u00b7 '
              f'{ACCT["live_set_aside"]} live set aside \u00b7 '
              f'{ACCT["pre_token_not_ranked"]} never ranked')
-    d.text((M + 18, y + 8), line1, font=font(17, True), fill=INK)
-    counts = (f'Farm now {COUNTS["Farm now"]} \u00b7 Marginal '
+    d.text((M + 18, y + 10), line1, font=font(18, True), fill=INK)
+    counts = (f'Farm now {COUNTS["Farm now"]} (8 strong) \u00b7 Marginal '
               f'{COUNTS["Marginal"]} \u00b7 Skip {COUNTS["Skip"]}')
-    d.text((RIGHT - 18, y + 8), counts, font=font(17, True), fill=TEAL,
+    d.text((RIGHT - 18, y + 6), counts, font=font(24, True), fill=TEAL,
            anchor="ra")
-    line2 = (f'EV = gross \u00d7 odds (rank key) \u00b7 integrity '
-             f'{ACCT["ranked"]}/{ACCT["ranked"]} recomputed, ledger '
-             f'{ACCT["total"]}/{ACCT["total"]} named \u00b7 placebo AUC '
-             f'{VAL["placebo_auc"]:.4f} rejected \u00b7 ~180+ variants on locked '
-             f'splits, no untouched holdout')
-    d.text((M + 18, y + 34), line2, font=fit(d, line2, RIGHT - M - 36, 15),
+    line2 = ("$10k / 12-week plan \u00b7 Farm now \u2265 $25/h \u00b7 Marginal \u2265 $0/h \u00b7 "
+             "best net/h #18 MetalX Swap $272/h \u00b7 0/40 watchlist clears $25/h \u00b7 "
+             f'placebo {VAL["placebo_auc"]:.4f} rejected')
+    d.text((M + 18, y + 40), line2, font=fit(d, line2, RIGHT - M - 36, 16, True),
            fill=MUTED)
 
 
@@ -725,12 +690,12 @@ def frame_board():
     img, d = canvas(1440)
     header(d)                                   # dark header
     evidence_hero(d, 100, height=248)           # big value + odds proof
-    summary_strip(d, 356, height=58)            # accounting + counts
-    tabs_row(d, 422)                            # tabs
-    toolbar(d, 466)                             # toolbar
-    pager(d, 516, f'Showing 1\u201320 of {ACCT["ranked"]} protocols \u00b7 sorted by expected value (EV)',
+    summary_strip(d, 356, height=64)            # accounting + counts
+    tabs_row(d, 428)                            # tabs
+    toolbar(d, 474)                             # toolbar
+    pager(d, 526, f'Showing 1\u201320 of {ACCT["ranked"]} protocols \u00b7 sorted by expected value (EV)',
           1, 10)
-    table_end = table(d, ROWS[:20], 550, row_h=37)  # board, 20 per page
+    table_end = table(d, ROWS[:20], 558, row_h=37)  # board, 20 per page
     pager(d, table_end + 6,
           f'Showing 1\u201320 of {ACCT["ranked"]} protocols \u00b7 20 per page', 1, 10)
     para(d, M, table_end + 42,
@@ -739,7 +704,7 @@ def frame_board():
          "alone: gross \u00d7 5% drop-share \u00d7 50% eligibility \u00d7 odds \u00d7 your "
          "share of the farmer base, less gas and 4.0%/yr T-bill carry on "
          "$10,000 over 12 weeks, per setup + weekly hour.",
-         font(14), RIGHT - M, fill=MUTED, leading=18, max_y=1432)
+         font(15), RIGHT - M, fill=MUTED, leading=19, max_y=1432)
     # 20-row board frame: palette-quantize so the tall frame stays <=512KiB.
     img.quantize(colors=256, method=Image.MEDIANCUT).save(
         ROOT / "screenshots" / "01-board.png", optimize=True)

@@ -30,9 +30,9 @@
 
   <section class="evidence-hero" aria-label="Held-out value and odds evidence">
     <article class="hero-card hero-value">
-      <h2>VALUE — WALK-FORWARD MISS · LOWER IS BETTER</h2>
-      <p class="hero-big">×2.08–×2.81 <span>TOP-10 BAND</span></p>
-      <p class="hero-sub">Top-10 WF value-miss band — not one pooled number</p>
+      <h2>VALUE — TOP-10 WF MISS BAND · LOWER IS BETTER</h2>
+      <p class="hero-big">×2.08–×2.81</p>
+      <p class="hero-sub">F1 2.40× · pooled/F3 2.47× — pooled is not proof alone</p>
       <div class="hero-scale" role="img" aria-label="Value miss scale 1 to 3.8 times: top-10 band 2.08 to 2.81, pooled and F3 2.47, F1 2.40, 5-fold 3.44">
         <span class="hero-band" style="left:38.6%;width:26.1%"></span>
         <span class="hero-marker" style="left:52.5%"><i>pooled/F3 2.47×</i></span>
@@ -40,12 +40,12 @@
         <span class="hero-marker marker-5fold" style="left:87.1%"><i>5-fold 3.44×</i></span>
       </div>
       <p class="hero-scale-labels"><span>1×</span><span>2×</span><span>3×</span></p>
-      <p class="hero-note">Pooled 2.47× is not proof alone — folds + worse 5-fold shown.</p>
+      <p class="hero-note">Stress: gross ÷2.47 leaves 4 Farm now · ÷3.44 leaves 2.</p>
     </article>
     <article class="hero-card hero-odds">
-      <h2>ODDS — WALK-FORWARD AUC · HIGHER IS BETTER</h2>
-      <p class="hero-big">0.7952 <span>vs ~0.80 CLASS</span></p>
-      <p class="hero-sub">Rank614 WF AUC, just under the ~0.80 class line</p>
+      <h2>ODDS — WF AUC vs ~0.80 CLASS · HIGHER IS BETTER</h2>
+      <p class="hero-big">0.7952</p>
+      <p class="hero-sub">Rank614, just under the class line · fresh holdout checked</p>
       <div class="hero-scale" role="img" aria-label="AUC scale 0.50 to 0.90: walk-forward 0.7952, class line about 0.80, blind 0.8603">
         <span class="hero-fill" style="width:73.8%"></span>
         <span class="hero-class" style="left:75%"><i>class ~0.80</i></span>
@@ -66,7 +66,7 @@
     </article>
     <article class="panel counter-panel">
       <h2>COUNTER-EVIDENCE</h2>
-      <p>All758 transparency is weaker (0.7956 / 0.7605), WF Brier worsened to 0.2013, 5-fold value miss is 3.44× and random-5-fold 3.82× (worse than before), and the ensemble was selected from about 180+ variants on the same locked splits — no untouched holdout. Farm verdicts assume 5% drop-share, 50% eligibility and passive capital; move the sliders and watch them fall.</p>
+      <p>All758 transparency is weaker (0.7956 / 0.7605), WF Brier worsened to 0.2013, 5-fold value miss is 3.44× and random-5-fold 3.82× (worse than before), and the ensemble was selected from about 180+ variants on the same locked splits. A fresh-partition holdout check (hash splits + temporal cut, never used for selection before) scored the shipped model 0.8959 / 0.8370 AUC; a new relational-feature candidate won the random holdout but lost walk-forward and was rejected, not shipped. Farm verdicts assume 5% drop-share, 50% eligibility and passive capital; move the sliders and watch them fall.</p>
     </article>
   </div>
 
@@ -99,7 +99,7 @@
       <h2>EV ≠ FARM-WORTHY</h2>
       <p>Top EV can still be <strong>Skip</strong>: EV ranks the whole launch prize, but your farm share is diluted by the active-farmer base (5% of TVL), then charged gas and T-bill carry. A giant TVL can mean a giant EV and a negative net per hour for a $10,000 plan.</p>
       <div id="evFarmList"></div>
-      <p class="fine">Gate v1.6.1: Farm now ≥ $25/h, Marginal ≥ $0/h, else Skip. At defaults the verdicts split 14 Farm now / 27 Marginal / 157 Skip; doubling the active-farmer base to 10% of TVL gives 6/7/185; halving drop-share to 2.5% or eligibility to 25% also gives 6/7/185 — the Farm now list is assumption-fragile and the sliders show it. Sensitivity counts are reported in VALIDATION.md and the dossier; move the farm sliders and this list recomputes.</p>
+      <p class="fine">Gate v1.6.1: Farm now ≥ $25/h, Marginal ≥ $0/h, else Skip. At defaults the verdicts split 14 Farm now / 27 Marginal / 157 Skip; doubling the active-farmer base to 10% of TVL gives 6/7/185; halving drop-share to 2.5% or eligibility to 25% also gives 6/7/185 — the Farm now list is assumption-fragile and the sliders show it. Sensitivity counts are reported in VALIDATION.md and the dossier; move the farm sliders and this list recomputes. Selectivity tiers at defaults: 14 Farm now, 8 strong (≥ $50/h), 6 survive a halved drop-share, stress gross ÷2.47 → 4; 0 of 40 watchlist names clears $25/h (best Hive Protocol $13.23/h) — counts are $10k / 12-week plan-specific, not protocol-intrinsic.</p>
     </article>
     <article class="panel range-panel">
       <h2>RANGE, DRAWN</h2>
@@ -125,7 +125,7 @@
       WF value miss pooled/F3: <strong>2.47×</strong> · F1 <strong>2.40×</strong> (n=51 priced live)<br>
       5-fold value miss: <strong>3.44×</strong> · random-5-fold 3.82× · old median price 5.26×<br>
       Placebo, permuted labels: <strong>0.5217 rejected</strong></p>
-      <p class="fine">All758 transparency: blind 0.7956 / walk-forward 0.7605. Selected from about 180+ variants on the same locked splits — no untouched holdout.</p>
+      <p class="fine">All758 transparency: blind 0.7956 / walk-forward 0.7605. Selected from about 180+ variants on the same locked splits; fresh-partition holdout check in revision5.</p>
     </article>
     <article class="panel variants-panel">
       <h2>VARIANTS TRIED — BLIND / WF AUC</h2>
@@ -136,7 +136,7 @@
       v1.9 lambda 4.5 + recalibration: <strong>0.8548 / 0.7909</strong>, Brier 0.1959<br>
       revision4 four-model + Huber value — FINAL: <strong>0.8603 / 0.7952</strong>, Brier 0.2013<br>
       lambda 2 — rejected, floor pile-up: <strong>0.8576 / 0.8027</strong></p>
-      <p class="fine">~180+ variants on locked splits; no untouched holdout.</p>
+      <p class="fine">~180+ variants on locked splits; fresh-partition holdout checked.</p>
     </article>
   </div>
 

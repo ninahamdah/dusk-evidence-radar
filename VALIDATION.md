@@ -170,3 +170,17 @@ above (11/29/158 pre-re-base; old $8 line Marginal 4; $25/$0 lines
 odds, and 7/9/182 on the recalibrated-odds + size-curve-value board;
 doubling the active-farmer base to 10% of TVL, halving drop-share
 to 2.5%, or halving eligibility to 25% each gives 3/4/191 now) remain in the dossier text via this file and the dashboard source.
+
+Revision 2 (frame material + model grind, 2026-12-10): cover frame 1 now
+prints the held-out evidence as two large comparison cards — top-10 WF
+value-miss band x2.08-x2.81 with pooled 2.5112x / F1 2.8642x / F3 2.5112x /
+5-fold 3.4531x markers (pooled is not proof alone), and WF AUC 0.7909
+against the ~0.80 class line with blind 0.8548, WF Brier 0.1959 and all758
+0.7900/0.7589 — above the 20-per-page board with separate STATUS, VERDICT
+and FARM NET columns. A further ~50 odds and ~34 value variants were tried
+on the same locked splits (selection bias grows; no untouched holdout):
+none reached WF ~0.80 and none improved blind+WF+Brier+value together, so
+the model is unchanged. Closest, a four-model logit average (blind 0.8603,
+WF 0.7952), worsened WF Brier 0.1959 -> 0.2013 with bootstrap delta-WF CI
+covering 0 and large odds churn — rejected, not integrated. Value variants
+likewise rejected as unstable at n=51. Tests 71/71.

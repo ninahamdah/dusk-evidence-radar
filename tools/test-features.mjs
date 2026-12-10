@@ -1,10 +1,11 @@
 // SPDX-License-Identifier: MIT
-// Evidence tests for Dusk Signal Radar: reruns main.ts twice and demands
+// Evidence tests for Dusk Evidence Radar: reruns main.ts twice and demands
 // byte-identical output, gates the board, then exercises every dashboard
 // feature through the pure functions exported by dashboard/app.js.
 import { execFileSync } from "node:child_process";
 import { createRequire } from "node:module";
 import { mkdtempSync, readFileSync, readdirSync, statSync } from "node:fs";
+import { createHash } from "node:crypto";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -45,9 +46,10 @@ check("ranks are exactly 1..198",
   rows.every((r, i) => r.rank === i + 1));
 check("implied values positive integers",
   rows.every((r) => Number.isInteger(r.implied_value_usd) && r.implied_value_usd > 0));
-check("EV = round(implied x odds), non-increasing (ranking key)",
-  rows.every((r, i) => r.ev_value_usd === Math.round(r.implied_value_usd * r.odds) &&
-    (i === 0 || rows[i - 1].ev_value_usd >= r.ev_value_usd)));
+check("EV = round(gross x odds) = implied_value_usd, non-increasing (gate sorted_by_value)",
+  rows.every((r, i) => r.ev_value_usd === Math.round(r.gross_implied_value_usd * r.odds) &&
+    r.implied_value_usd === r.ev_value_usd &&
+    (i === 0 || rows[i - 1].implied_value_usd >= r.implied_value_usd)));
 const snapBySlug = new Map(snap.protocols.map((p) => [p.slug, p]));
 check("every row is a pre-token snapshot protocol",
   rows.every((r) => { const p = snapBySlug.get(r.slug); return p && p.gecko_id === null && p.symbol === null; }));
@@ -84,8 +86,9 @@ check("live priced comps present with ratios",
   data.comps.length > 100 && data.comps.every((c) => c.ratio > 0), `${data.comps.length} comps`);
 check("validation numbers are ours (rank614 gate + all758 transparency)",
   board.meta.validation.gate_universe === "rank614" &&
-  board.meta.validation.blind_auc === 0.8548 && board.meta.validation.walk_forward_auc === 0.7912 &&
-  board.meta.validation.all758_blind_auc === 0.7900 && board.meta.validation.all758_walk_forward_auc === 0.7565 &&
+  board.meta.validation.blind_auc === 0.8548 && board.meta.validation.walk_forward_auc === 0.7909 &&
+  board.meta.validation.walk_forward_brier === 0.1959 && board.meta.validation.wf_value_miss === 2.5112 &&
+  board.meta.validation.all758_blind_auc === 0.7900 && board.meta.validation.all758_walk_forward_auc === 0.7589 &&
   board.meta.validation.placebo_auc === 0.522);
 check("farm plan 8-10 costed steps", rows.every((r) => r.farm_steps.length >= 8 && r.farm_steps.length <= 10));
 check("bootstrap rank ranges present", rows.every((r) => r.rank_p10 >= 1 && r.rank_p90 >= r.rank_p10 && r.rank_p90 <= 198 && r.bootstrap_replicates === 200));
@@ -141,7 +144,7 @@ check("8 chain filter + All chains restore", byChain.length > 0 &&
   app.filterRows(rows, { ...S, chain: "" }).length === 198, `${chain}: ${byChain.length}`);
 for (const sort of ["ev", "implied", "netHour", "tvl", "odds"]) {
   const sorted = app.sortRows(rows, { ...S, sort });
-  const key = { ev: (r) => r.ev_value_usd, implied: (r) => r.implied_value_usd, tvl: (r) => r.tvl_usd,
+  const key = { ev: (r) => r.ev_value_usd, implied: (r) => r.gross_implied_value_usd, tvl: (r) => r.tvl_usd,
     odds: (r) => r.odds, netHour: (r) => app.computeFarm(r, S).netHour }[sort];
   check(`9 sort by ${sort}`, sorted.every((r, i) => i === 0 || key(sorted[i - 1]) >= key(r)));
 }
@@ -197,6 +200,26 @@ check("verdict thresholds 25/0 (T-bill hurdle)",
   app.verdictFor(25) === "Farm now" && app.verdictFor(24.99) === "Marginal" &&
   app.verdictFor(0) === "Marginal" && app.verdictFor(-0.01) === "Skip");
 check("default capital $10,000 (farm re-base)", S.capital === 10000 && S.planCap === 10000 && S.horizon === 12);
+
+// --- verdict-revision gap tests (TOLAK 49/100) ---
+check("gap: implied_value_usd non-increasing in rank (sorted_by_value)",
+  rows.every((r, i) => i === 0 || rows[i - 1].implied_value_usd >= r.implied_value_usd));
+const pngDims = (f) => { const b = readFileSync(join(ROOT, "screenshots", f));
+  return [b.readUInt32BE(16), b.readUInt32BE(20)]; };
+check("gap: every screenshot long side <= 1440",
+  shots.every((f) => Math.max(...pngDims(f)) <= 1440),
+  shots.map((f) => `${f}:${pngDims(f).join("x")}`).join(" "));
+const dossier = JSON.parse(readFileSync(join(ROOT, "dossier.json"), "utf8"));
+check("gap: dossier images are the committed screenshots (sha256)",
+  dossier.images.length === shots.length && dossier.images.every((im) =>
+    im.sha256 === createHash("sha256")
+      .update(readFileSync(join(ROOT, "screenshots", im.name))).digest("hex")),
+  dossier.images.map((im) => im.name).join(" "));
+const nameTexts = ["README.md", "VALIDATION.md", "main.ts", "dashboard/index.html",
+  "dashboard/app.js", "tools/render-screenshots.py"]
+  .map((f) => readFileSync(join(ROOT, f), "utf8")).join("\n");
+check("gap: entry name is Dusk Evidence Radar everywhere, no old name",
+  nameTexts.includes("Dusk Evidence Radar") && !nameTexts.includes("Dusk Signal Radar"));
 
 console.log(`\n${passed} passed, ${failed} failed`);
 process.exit(failed ? 1 : 0);

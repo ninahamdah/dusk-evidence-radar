@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: MIT
-"""Render the three Dusk Signal Radar screenshots from generated board data.
+"""Render the three Dusk Evidence Radar screenshots from generated board data.
 
 A bright cream "evidence sheet" layout (campaign system) drawn with PIL, following the
 dashboard's own order on the board frame: dark header, six KPI cards, a
@@ -89,7 +89,7 @@ def farm(r, capital=10000, cap=10000, drop=5.0, horizon=12, eligibility=50.0):
     """Default-plan economics: expected gross, net/hour and the verdict line."""
     deployed = min(capital, cap)
     share = deployed / (deployed + 0.05 * r["tvl_usd"])
-    gross = r["implied_value_usd"] * drop / 100 * eligibility / 100 * r["odds"] * share
+    gross = r["gross_implied_value_usd"] * drop / 100 * eligibility / 100 * r["odds"] * share
     hours = r["setup_hours"] + horizon * min(r["hours_per_week"], 0.25)
     carry = deployed * 0.04 * horizon / 52
     net_hour = (gross - r["gas_usd"] - carry) / hours
@@ -145,7 +145,7 @@ def header(d):
                         outline=(86, 112, 112), width=1)
     d.ellipse([M + 14, 28, M + 36, 50], fill=(242, 165, 65))
     d.line([M + 8, 56, M + 42, 56], fill=(62, 198, 167), width=3)
-    d.text((M + 66, 14), "Dusk Signal Radar", font=font(31, serif=True), fill=CREAM)
+    d.text((M + 66, 14), "Dusk Evidence Radar", font=font(31, serif=True), fill=CREAM)
     d.text((M + 68, 54),
            "Pre-token protocols ranked by EV (gross implied × launch odds), farm maths shown.",
            font=font(14), fill=CREAM_DIM)
@@ -184,11 +184,11 @@ def evidence_row(d, y):
     # Formula
     card(d, [x, y, x + widths[0], y + 78])
     label(d, x + 16, y + 10, "FORMULA")
-    formula = "gross implied = TVL × clip(peer mcap/TVL, 0.02–8) × adjustment"
+    formula = "gross = TVL × fitted size-curve ratio (age, growth, category)"
     d.text((x + 16, y + 30), formula, font=fit(d, formula, widths[0] - 32, 15, True),
            fill=INK)
     d.text((x + 16, y + 54),
-           "Category median of priced live peers; global median under 3 peers.",
+           "Ridge fit on priced live peers; implied (rank key) = gross × odds.",
            font=font(12), fill=MUTED)
     x += widths[0] + 10
     # Accounting, as a segmented bar that sums to the whole snapshot.
@@ -228,7 +228,7 @@ def evidence_row(d, y):
 def formula_strip(d, y):
     """Full-width dark strip: how gross, expected and EV/net are built."""
     d.rounded_rectangle([M, y, RIGHT, y + 32], radius=10, fill=DARK)
-    parts = [("Gross implied", " = TVL × peer mcap/TVL × adjustment"),
+    parts = [("Gross implied", " = TVL × fitted size-curve ratio"),
              ("Expected (EV rank)", " = gross implied × token odds"),
              ("Farm net", " = your drop share, less gas + T-bill carry, per hour")]
     widths = [470, 400, 506]
@@ -274,7 +274,7 @@ def integrity_strip(d, y):
             f'{ACCT["watchlist_ranked"]}/{ACCT["watchlist_total"]} · placebo AUC '
             f'{VAL["placebo_auc"]:.4f} rejected · ~96 variants tried on '
             f'locked splits, no untouched holdout · snapshot '
-            f'{META["as_of"]}, deterministic.')
+            f'{META["as_of"]}, deterministic \u00b7 pool EV {money(sum(r["ev_value_usd"] for r in ROWS))} over {ACCT["ranked"]} rows.')
     d.text((M + 16, y + 6), text, font=fit(d, text, RIGHT - M - 32, 13),
            fill=(14, 87, 71))
 
@@ -374,7 +374,7 @@ def table(d, rows, y, row_h=38):
                 cy += 14
         d.text((576, mid - 10), money(r["tvl_usd"]), font=font(16), fill=INK,
                anchor="ra")
-        d.text((684, mid - 9), money(r["implied_value_usd"]),
+        d.text((684, mid - 9), money(r["gross_implied_value_usd"]),
                font=font(17, True), fill=INK, anchor="ra")
         # Odds as a bar with its percentage, never the percentage alone.
         d.text((700, mid - 16), f'{r["odds"] * 100:.1f}%', font=font(15, True),
@@ -393,7 +393,7 @@ def table(d, rows, y, row_h=38):
         d.rounded_rectangle([bx0, mid+6, bx1, mid+12], radius=3, fill=LINE)
         d.rounded_rectangle([bx0+(bx1-bx0)*_t(r["scenario_low_usd"]), mid+6,
                              bx0+(bx1-bx0)*_t(r["scenario_high_usd"]), mid+12], radius=3, fill=TEAL)
-        tx = bx0+(bx1-bx0)*_t(r["implied_value_usd"])
+        tx = bx0+(bx1-bx0)*_t(r["gross_implied_value_usd"])
         d.line([tx, mid+3, tx, mid+15], fill=INK, width=2)
         rank_rng = f'{r["rank_p10"]}\u2013{r["rank_p90"]}'  # p10-p90, per Range honesty
         d.text((1204, mid - 14), rank_rng, font=fit(d, rank_rng, 84, 14),
@@ -491,11 +491,11 @@ def farm_reading_row(d, y, height=106):
                fill=GREEN if verdict == "Farm now" else ORANGE)
         d.text((M + farm_w - 16, ry), f"${net_hour:,.2f}/h",
                font=font(14, True), fill=GREEN, anchor="ra")
-        ry += 17
+        ry += 14
     sens = (f'Shortlist = best net/hour of '
             f'{COUNTS["Farm now"] + COUNTS["Marginal"]} actionable. Fragile: '
             f'farmer base 10% of TVL, drop-share 2.5%, or eligibility 25% '
-            f'each collapse counts to 3/7/188.')
+            f'each collapse counts to 3/4/191.')
     d.text((M + 16, ry + 2), sens, font=fit(d, sens, farm_w - 32, 12),
            fill=ORANGE)
     # Board reading: how to read a row across, gross to verdict.
@@ -505,7 +505,7 @@ def farm_reading_row(d, y, height=106):
     para(d, x + 16, y + 28,
          "Rank is by EV (gross \u00d7 odds), not TVL. Read across: TVL held, gross "
          "before odds, the odds bar, expected (gross \u00d7 odds), the P25\u2013P75 "
-         "and rank ranges, then verdict + farm net. #1 EV is Skip because your share "
+         "and rank ranges, then verdict + farm net. Top EV need not be Farm now: your share "
          "is diluted by the 5%-of-TVL farmer base, less gas + carry. WATCHLIST marks "
          f'the {ACCT["watchlist_total"]} house names, all ranked.',
          font(13), read_w - 32, leading=18, max_y=y + height - 6)
@@ -524,18 +524,18 @@ def range_panel():
         d.text((x, y), f'#{r["rank"]} {r["name"]} P25\u2013P75 {money(r["scenario_low_usd"])} \u2013 {money(r["scenario_high_usd"])}',
                font=fit(d, f'#{r["rank"]} {r["name"]} P25-P75', w, 12, True), fill=INK)
         def t(v): return max(0.0, min(1.0, (math.log10(max(v,1))-6)/3.7))
-        d.rounded_rectangle([x, y+22, x+w, y+36], radius=5, fill=LINE)
-        d.rounded_rectangle([x+w*t(r["scenario_low_usd"]), y+22, x+w*t(r["scenario_high_usd"]), y+36], radius=5, fill=TEAL)
-        tx = x + w*t(r["implied_value_usd"]); d.line([tx, y+18, tx, y+40], fill=INK, width=3)
-        d.text((x, y+42), f'log bar = P25\u2013P75 value, tick = gross \u00b7 rank p10\u2013p90 '
+        d.rounded_rectangle([x, y+18, x+w, y+30], radius=5, fill=LINE)
+        d.rounded_rectangle([x+w*t(r["scenario_low_usd"]), y+18, x+w*t(r["scenario_high_usd"]), y+30], radius=5, fill=TEAL)
+        tx = x + w*t(r["gross_implied_value_usd"]); d.line([tx, y+15, tx, y+33], fill=INK, width=3)
+        d.text((x, y+34), f'log bar = P25\u2013P75 value, tick = gross \u00b7 rank p10\u2013p90 '
                f'{r["rank_p10"]}\u2013{r["rank_p90"]} of 198 (200 bootstraps)',
                font=fit(d, "log bar = P25-P75 value, tick = gross rank p10-p90 1-3 of 198 (200 bootstraps)", w, 11), fill=MUTED)
-        d.rounded_rectangle([x, y+58, x+w, y+68], radius=5, fill=LINE)
-        d.rounded_rectangle([x+w*(r["rank_p10"]-1)/197, y+58, max(x+w*(r["rank_p10"]-1)/197+3, x+w*(r["rank_p90"]-1)/197), y+68], radius=5, fill=ORANGE)
+        d.rounded_rectangle([x, y+48, x+w, y+56], radius=5, fill=LINE)
+        d.rounded_rectangle([x+w*(r["rank_p10"]-1)/197, y+48, max(x+w*(r["rank_p10"]-1)/197+3, x+w*(r["rank_p90"]-1)/197), y+56], radius=5, fill=ORANGE)
     return draw
 
 
-def campaign_evidence_row(d, y, height=176):
+def campaign_evidence_row(d, y, height=150):
     """Farm campaign, one consolidated odds+value held-out table, variants."""
     farm_w, evid_w = 470, 470
     card(d, [M, y, M + farm_w, y + height])
@@ -551,11 +551,11 @@ def campaign_evidence_row(d, y, height=176):
         "Upkeep first: gas $6 + T-bill carry $92.31 / 12 weeks.",
         "Exit: net/hour < $0, TVL \u221230%, or withdrawals pause.",
     ]
-    ly = y + 42
+    ly = y + 36
     for line in lines:
         d.text((M + 16, ly), line, font=fit(d, line, farm_w - 32, 15),
                fill=INK)
-        ly += 24
+        ly += 21
     x = M + farm_w + 10
     card(d, [x, y, x + evid_w, y + height])
     label(d, x + 16, y + 12, "ODDS + VALUE \u2014 HELD-OUT, MEASURED", TEAL, size=14)
@@ -565,19 +565,18 @@ def campaign_evidence_row(d, y, height=176):
         ("all758 blind / WF (transparency)",
          f'{VAL["all758_blind_auc"]:.4f} / {VAL["all758_walk_forward_auc"]:.4f}'),
         ("Placebo, permuted labels", f'{VAL["placebo_auc"]:.4f} rejected'),
-        ("Miss: WF Brier (poor calibration)", f'{VAL["walk_forward_brier"]:.4f}'),
-        ("Value: gross = TVL \u00d7 peer ratio \u00d7 adj.", "clip 0.02\u20138"),
-        (f'Priced peers {ACCT["priced_live_comps"]} \u00b7 median {MODEL["global_median_ratio"]:.4f}',
-         "adj. \u00d70.70\u20131.35"),
+        ("WF Brier, recalibrated train-only", f'{VAL["walk_forward_brier"]:.4f}'),
+        ("WF value miss, median symmetric", f'{VAL["wf_value_miss"]:.2f}\u00d7 (n={VAL["wf_value_miss_n"]})'),
+        ("5-fold value miss / old median price", f'{VAL["five_fold_value_miss"]:.2f}\u00d7 / 5.26\u00d7'),
     ]
-    ry = y + 38
+    ry = y + 34
     for caption, value in rows:
         d.text((x + 16, ry), caption, font=fit(d, caption, evid_w - 205, 15),
                fill=MUTED)
         d.text((x + evid_w - 16, ry - 1), value, font=font(17, True), fill=INK,
                anchor="ra")
         d.line([x + 16, ry + 19, x + evid_w - 16, ry + 19], fill=LINE)
-        ry += 19
+        ry += 16
     x += evid_w + 10
     var_w = RIGHT - x
     card(d, [x, y, RIGHT, y + height])
@@ -587,17 +586,17 @@ def campaign_evidence_row(d, y, height=176):
         ("+ name-token fusion", "0.8649 / 0.7722", False),
         ("v1.7 cohort model dropped", "0.8550 / 0.7869", False),
         ("v1.8 shrink 16, logit average", "0.8551 / 0.7895", False),
-        ("v1.9 lambda 4.5 \u2014 FINAL", "0.8548 / 0.7912", True),
+        ("v1.9 + recalibration \u2014 FINAL", "0.8548 / 0.7909", True),
         ("lambda 2 \u2014 rejected, floor pile-up", "0.8505 / 0.7955", False),
     ]
-    ry = y + 40
+    ry = y + 34
     for caption, value, final in variants:
         d.text((x + 16, ry), caption,
                font=fit(d, caption, var_w - 185, 14, final),
                fill=ORANGE if final else MUTED)
         d.text((RIGHT - 16, ry), value, font=font(14, True),
                fill=ORANGE if final else INK, anchor="ra")
-        ry += 19
+        ry += 16
     d.text((x + 16, ry + 2),
            "~96 variants on locked splits; no untouched holdout.",
            font=fit(d, "~96 variants on locked splits; no untouched holdout.",
@@ -607,28 +606,30 @@ def campaign_evidence_row(d, y, height=176):
 def frame_board():
     # Board panel shows a full dashboard page: 20 rows with Previous/Next
     # controls above and below the table (owner direction, 2026-12-10).
-    img, d = canvas(1732)
+    # 1440x1440: long side stays within the 1440 gate limit while the
+    # board still shows a full 20-row page with Previous/Next controls.
+    img, d = canvas(1440)
     header(d)                                   # dark header
-    kpi_row(d, 96)                              # 6 KPI
-    accounting_panel(d, 162)                    # accounting, segmented
-    integrity_strip(d, 216)                     # integrity strip
-    farm_reading_row(d, 252, height=122)        # farm + board reading
-    campaign_evidence_row(d, 382)               # campaign + odds/value + variants
-    card(d, [M, 566, RIGHT, 668])               # range, drawn wide
-    label(d, M + 16, 576, "RANGE, DRAWN \u2014 WIDE BAR = WIDE UNCERTAINTY",
+    kpi_row(d, 94)                              # 6 KPI
+    accounting_panel(d, 154)                    # accounting, segmented
+    integrity_strip(d, 206)                     # integrity strip
+    farm_reading_row(d, 238, height=106)        # farm + board reading
+    campaign_evidence_row(d, 350)               # campaign + odds/value + variants
+    card(d, [M, 506, RIGHT, 582])               # range, drawn wide
+    label(d, M + 16, 512, "RANGE, DRAWN \u2014 WIDE BAR = WIDE UNCERTAINTY",
           ORANGE, size=13)
-    range_panel()(d, M + 16, 596, RIGHT - M - 32, 662)
-    tabs_row(d, 676)                            # tabs
-    toolbar(d, 726)                             # toolbar
-    pager(d, 778, f'Showing 1\u201320 of {ACCT["ranked"]} protocols \u00b7 sorted by expected value (EV)',
+    range_panel()(d, M + 16, 526, RIGHT - M - 32, 582)
+    tabs_row(d, 588)                            # tabs
+    toolbar(d, 632)                             # toolbar
+    pager(d, 682, f'Showing 1\u201320 of {ACCT["ranked"]} protocols \u00b7 sorted by expected value (EV)',
           1, 10)
-    table_end = table(d, ROWS[:20], 816, row_h=40)  # board, 20 per page
-    pager(d, table_end + 12,
+    table_end = table(d, ROWS[:20], 716, row_h=32)  # board, 20 per page
+    pager(d, table_end + 6,
           f'Showing 1\u201320 of {ACCT["ranked"]} protocols \u00b7 20 per page', 1, 10)
-    d.text((M, table_end + 56),
+    d.text((M, table_end + 38),
            "Expected (EV) = gross \u00d7 odds and is the ranking key. Farm net is yours alone: gross \u00d7 5% drop-share \u00d7 50% eligibility \u00d7 odds "
            "\u00d7 your share of the farmer base, less gas and 4.0%/yr T-bill carry on $10,000 over 12 weeks, per setup + weekly hour.",
-           font=font(12), fill=MUTED)
+           font=fit(d, "Expected (EV) = gross x odds and is the ranking key. Farm net is yours alone: gross x 5% drop-share x 50% eligibility x odds x your share of the farmer base, less gas and 4.0%/yr T-bill carry on $10,000 over 12 weeks, per setup + weekly hour.", RIGHT - M, 12), fill=MUTED)
     # 20-row board frame: palette-quantize so the tall frame stays <=512KiB.
     img.quantize(colors=256, method=Image.MEDIANCUT).save(
         ROOT / "screenshots" / "01-board.png", optimize=True)

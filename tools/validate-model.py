@@ -128,8 +128,69 @@ def inner_oof(train,view,lam=3.0):
  for f in folds:
   tr=[train[i] for i in idx if i not in set(f)]; te=[train[i] for i in f]; out[f]=fit_predict(tr,te,view,lam)
  return out
+def ensemble_raw(train,test,lam=4.5):
+ a=fit_ensemble_one(train,test,'token',lam);b=fit_ensemble_one(train,test,'catchain',lam);lo=lambda p:np.log(np.clip(p,1e-6,1-1e-6)/(1-np.clip(p,1e-6,1-1e-6)));return 1/(1+np.exp(-(lo(a)+lo(b))/2))
+def calibration_shift(train,lam=4.5):
+ # Train-only intercept recalibration: 5-fold stratified inner OOF ensemble
+ # predictions (LCG shuffle, seed 777, same fold rule as main.ts), then the
+ # logit shift in [-2,0.5] step 0.05 minimising inner log-loss.
+ seed=777
+ def rnd():
+  nonlocal seed; seed=(seed*1103515245+12345)%2147483648; return seed/2147483648
+ pos=[i for i,p in enumerate(train) if live(p)];neg=[i for i,p in enumerate(train) if not live(p)]
+ for arr in (pos,neg):
+  for i in range(len(arr)-1,0,-1):
+   j=int(rnd()*(i+1));arr[i],arr[j]=arr[j],arr[i]
+ folds=[[] for _ in range(5)]
+ for k,i in enumerate(pos):folds[k%5].append(i)
+ for k,i in enumerate(neg):folds[k%5].append(i)
+ oof=np.zeros(len(train))
+ for f in folds:
+  held=set(f);tr=[train[i] for i in range(len(train)) if i not in held];te=[train[i] for i in f]
+  oof[f]=ensemble_raw(tr,te,lam)
+ y=np.array([live(p) for p in train],float);z=np.log(np.clip(oof,1e-6,1-1e-6)/(1-np.clip(oof,1e-6,1-1e-6)))
+ best=0;bestloss=None
+ for si in range(-40,11):
+  s=si*0.05;pr=np.clip(1/(1+np.exp(-(z+s))),1e-9,1-1e-9)
+  loss=-np.mean(y*np.log(pr)+(1-y)*np.log(1-pr))
+  if bestloss is None or loss<bestloss:bestloss=loss;best=s
+ return round(best,2)
 def predict_fused(train,test,lam=4.5):
- a=fit_ensemble_one(train,test,'token',lam);b=fit_ensemble_one(train,test,'catchain',lam);lo=lambda p:np.log(np.clip(p,1e-6,1-1e-6)/(1-np.clip(p,1e-6,1-1e-6)));return 1/(1+np.exp(-(lo(a)+lo(b))/2)),0.5
+ pr=ensemble_raw(train,test,lam);s=calibration_shift(train,lam)
+ z=np.log(np.clip(pr,1e-6,1-1e-6)/(1-np.clip(pr,1e-6,1-1e-6)))
+ return 1/(1+np.exp(-(z+s))),0.5
+
+# ---- value model: ridge log10(mcap/TVL) size curve (mirrors main.ts) ----
+def value_feats(p,cats):
+ lt=math.log10(max(p['tvl_usd'],1))-8;cat=p.get('category') or 'Uncategorized'
+ return [1,lt,lt*lt,math.log1p(age(p))/7,max(-25,min(25,p.get('change_7d') or 0))/25]+[1 if cat==c else 0 for c in cats]
+def fit_value(train):
+ cats=sorted(set((p.get('category') or 'Uncategorized') for p in train))
+ X=np.array([value_feats(p,cats) for p in train],float)
+ y=np.array([math.log10(p['mcap_usd']/p['tvl_usd']) for p in train])
+ pen=np.array([0,0.01,10,10,10]+[3]*len(cats),float)
+ w=np.linalg.solve(X.T@X+np.diag(pen),X.T@y)
+ return lambda p:p['tvl_usd']*10**float(np.dot(value_feats(p,cats),w))
+def _miss(pred,act):
+ r=[max(a/b,b/a) for a,b in zip(pred,act)]
+ return {'median_symmetric_ratio':round(float(np.median(r)),4),'n':len(act)}
+def value_validation():
+ priced=[p for p in P if live(p) and (p.get('mcap_usd') or 0)>0 and p['tvl_usd']>0]
+ folds=[('F1',date(2023,12,31),date(2024,1,11),date(2024,12,31)),('F3',date(2025,1,13),date(2025,1,23),date(9999,12,31))]
+ allp=[];alla=[];per={}
+ for name,cut,ts,te in folds:
+  tr=[p for p in priced if p.get('listed_at') and date.fromisoformat(p['listed_at'][:10])<=cut]
+  te_=[p for p in priced if p.get('listed_at') and ts<=date.fromisoformat(p['listed_at'][:10])<=te]
+  f=fit_value(tr);pred=[f(p) for p in te_];act=[p['mcap_usd'] for p in te_]
+  per[name]=_miss(pred,act);allp+=pred;alla+=act
+ pred=np.zeros(len(priced))
+ for k in range(5):
+  te_=[p for i,p in enumerate(priced) if i%5==k];tr=[p for i,p in enumerate(priced) if i%5!=k]
+  f=fit_value(tr);pred[[i for i in range(len(priced)) if i%5==k]]=[f(p) for p in te_]
+ return {'definition':'median symmetric ratio max(pred/actual, actual/pred) on priced live protocols; walk-forward folds by listed_at with train-only fits, pooled F1+F3 (F2 has no priced live test row)',
+  'wf_pooled':_miss(allp,alla),'wf_folds':per,
+  'five_fold':_miss(list(pred),[p['mcap_usd'] for p in priced]),
+  'old_category_median_wf_median':5.2556}
 
 def evaluate(universe,lam=4.5):
     reps=[];weights=[]
@@ -165,15 +226,16 @@ def placebo():
 
 if __name__=='__main__':
     result={
-      'spec':'Logit-averaged two-model ensemble (grind v1.9): both models share interact base = view1 14-feature pruned logit + view2 scaled relational logit + 7 era interactions (logTVL x age, category-rate x age, growth x logTVL, category-rate x logTVL, age^2 x logTVL, cohort-rank x age, family-rate x age); model B adds train-only name-token live-rates shrunk with prior weight 16 (max/mean/count); model C adds train-only category-by-chain live-rates shrunk with prior weight 16 (max/mean) + chain count. The listing-cohort model A was dropped: its time-indexed cohort rates hurt walk-forward generalisation. Standardised, L2 lambda=4.5, models combined by equal-weight logit average (geometric odds), not probability average. No mcap/symbol/gecko features. Selection disclosure: ensemble chosen after H9 duel failures from a declared variant set (about 96 variants across grind rounds, including a rejected clone-similarity variant whose training self-match inflated WF) evaluated on the same locked splits; no untouched holdout, gains are selection-biased.',
+      'spec':'Logit-averaged two-model ensemble (grind v1.9): both models share interact base = view1 14-feature pruned logit + view2 scaled relational logit + 7 era interactions (logTVL x age, category-rate x age, growth x logTVL, category-rate x logTVL, age^2 x logTVL, cohort-rank x age, family-rate x age); model B adds train-only name-token live-rates shrunk with prior weight 16 (max/mean/count); model C adds train-only category-by-chain live-rates shrunk with prior weight 16 (max/mean) + chain count. The listing-cohort model A was dropped: its time-indexed cohort rates hurt walk-forward generalisation. Standardised, L2 lambda=4.5, models combined by equal-weight logit average (geometric odds), not probability average, then intercept-recalibrated by a train-only inner-OOF logit shift (5-fold stratified, shift grid [-2,0.5] minimising inner log-loss). No mcap/symbol/gecko features. Selection disclosure: ensemble chosen after H9 duel failures from a declared variant set (about 96 variants across grind rounds, including a rejected clone-similarity variant whose training self-match inflated WF) evaluated on the same locked splits; no untouched holdout, gains are selection-biased.',
       'gate_universe':'rank614 = 198 rankable pre-token + 416 live-token; 144 never-ranked excluded from odds fit/evaluation, still in 758 ledger',
       'transparency_universe':'all758 = every snapshot protocol',
-      'blind_protocol':'locked blind-splits.json sha256 239e8efe44042fd6ffa59a32aa68d010060f8dad48e6dbfeda8f4772f7b35a4e, filtered to each universe',
+      'blind_protocol':'locked evidence/blind-splits.json.gz file sha256 495b35f42083e386014d33a4330cc3a78dbed6e861fe1d30452b826feb2a04dc; decompressed blind-splits.json sha256 239e8efe44042fd6ffa59a32aa68d010060f8dad48e6dbfeda8f4772f7b35a4e, filtered to each universe',
       'wf_protocol':'expanding folds with 10-day embargo, pooled OOF AUC',
       'rank614':evaluate('rank614'),
       'all758':evaluate('all758'),
       'placebo':placebo(),
       'sensitivity_lambda':{str(lam):{'rank614_blind':evaluate('rank614',lam)['blind_mean_auc'],'rank614_wf':evaluate('rank614',lam)['wf_pooled_auc']} for lam in (2.0,8.0)},
+      'value_model':value_validation(),
       'old_all758_reference':{'blind_auc':0.8275,'wf_pooled_auc':0.7408,'nested_blind_auc':0.8265,'nested_wf_auc':0.7424,'label':'previous scaled relational model, selection-bias exploratory; not mixed with rank614'},
     }
     out=os.path.join(ROOT,'evidence','validation-results.json')

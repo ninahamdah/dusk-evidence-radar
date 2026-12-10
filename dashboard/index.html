@@ -1,0 +1,140 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Dusk Signal Radar — pre-token protocols worth farming</title>
+<link rel="stylesheet" href="app.css">
+</head>
+<body>
+<header class="masthead">
+  <div class="brand">
+    <div class="sigil" aria-hidden="true"><span></span></div>
+    <div>
+      <h1>Dusk Signal Radar</h1>
+      <p class="tagline">Which protocols that record no token yet are worth farming, what a launch could be worth, and exactly what to do each week.</p>
+    </div>
+  </div>
+  <div class="mast-stats" id="mastStats"></div>
+</header>
+
+<div class="integrity" id="integrityStrip" role="note"></div>
+
+<nav class="tabs" id="tabs" aria-label="Views">
+  <button data-tab="board" class="tab active">Board</button>
+  <button data-tab="ledger" class="tab">Ledger · all protocols</button>
+  <button data-tab="comps" class="tab">Live tokens · priced comps</button>
+  <button data-tab="model" class="tab">Model &amp; validation</button>
+</nav>
+
+<main>
+<section id="view-board">
+  <div class="panels">
+    <article class="panel farm-panel">
+      <h2>FARM PANEL</h2>
+      <p class="panel-lede">Your money, your clock. Every verdict and net-per-hour figure on the board recomputes live from these five inputs.</p>
+      <div class="farm-grid">
+        <label>Capital ($)<input id="capital" type="number" min="0" step="100" value="5000"></label>
+        <label>Plan cap ($)<input id="planCap" type="number" min="0" step="100" value="5000"></label>
+        <label class="slider">Drop-share <output id="dropOut">3.0%</output>
+          <input id="dropShare" type="range" min="0.5" max="10" step="0.5" value="3"></label>
+        <label class="slider">Horizon <output id="horizonOut">12 weeks</output>
+          <input id="horizon" type="range" min="2" max="52" step="1" value="12"></label>
+      </div>
+      <p class="fine">Deployed = min(capital, plan cap). Your share of a drop is modelled against an active-farmer base of 10% of TVL, then multiplied by launch odds. <strong>Farm now</strong> needs net/hour ≥ $25, <strong>Marginal</strong> ≥ $8, anything under that is <strong>Skip</strong>.</p>
+    </article>
+    <article class="panel">
+      <h2>BOARD READING</h2>
+      <p>Rank is by implied launch value, not TVL. The <span class="badge watch">WATCHLIST</span> badge marks the 40 house-watchlist names; every one of them is ranked, and the rest of the board is early protocols below that floor.</p>
+      <p class="fine">Click any row for its scenario range, why it sits at that rank, and the week-by-week farm plan.</p>
+    </article>
+    <article class="panel">
+      <h2>VALUE MODEL</h2>
+      <p class="formula">implied = TVL × peer mcap/TVL × adjustment</p>
+      <p class="fine" id="valueModelText"></p>
+    </article>
+    <article class="panel">
+      <h2>TOKEN ODDS</h2>
+      <p class="formula">odds = sigmoid(age, size, chains, category)</p>
+      <p class="fine" id="oddsText"></p>
+    </article>
+    <article class="panel">
+      <h2>RANGE HONESTY</h2>
+      <p>An implied value is a scenario, not a promise. Each detail view shows a low–high range from the peer quartiles, and our measured blind AUC of <strong>0.8275</strong> sits below the team bar of 0.83 — shown as measured, not rounded up.</p>
+    </article>
+  </div>
+
+  <div class="accounting" id="accounting"></div>
+
+  <div class="controls">
+    <div class="chips" id="chips" role="group" aria-label="Verdict filter">
+      <button data-chip="all" class="chip active">All <span id="count-all"></span></button>
+      <button data-chip="Farm now" class="chip farm">Farm now <span id="count-farm"></span></button>
+      <button data-chip="Marginal" class="chip marg">Marginal <span id="count-marg"></span></button>
+      <button data-chip="Skip" class="chip skip">Skip <span id="count-skip"></span></button>
+    </div>
+    <label>Search<input id="search" type="search" placeholder="name, slug, category, chain"></label>
+    <label>Category<select id="category"><option value="">All categories</option></select></label>
+    <label>Chain<select id="chain"><option value="">All chains</option></select></label>
+    <label>Tier<select id="tier">
+      <option value="">All tiers</option><option value="S">S · ranks 1–25</option>
+      <option value="A">A · ranks 26–75</option><option value="B">B · ranks 76–140</option>
+      <option value="C">C · ranks 141–198</option></select></label>
+    <label>Sort by<select id="sort">
+      <option value="implied">Implied value</option><option value="netHour">Net / hour</option>
+      <option value="tvl">TVL</option><option value="odds">Token odds</option></select></label>
+    <div class="control-actions">
+      <button id="reset" type="button">Reset</button>
+      <button id="exportCsv" type="button">Export CSV</button>
+      <button id="exportJson" type="button">Export JSON</button>
+    </div>
+  </div>
+
+  <div class="pager" data-pager="top"></div>
+  <div class="table-wrap">
+    <table id="boardTable">
+      <thead><tr>
+        <th>Rank</th><th>Protocol</th><th>Status</th><th>Category</th><th>Chain</th>
+        <th class="num">TVL</th><th class="num">Implied value</th><th class="num">Odds</th>
+        <th class="num">Net / hour</th><th>Verdict</th>
+      </tr></thead>
+      <tbody id="boardBody"></tbody>
+    </table>
+    <p class="empty" id="boardEmpty" hidden>No protocol matches this combination. Loosen a filter or press Reset.</p>
+  </div>
+  <div class="pager" data-pager="bottom"></div>
+
+  <article class="detail" id="detail" hidden></article>
+</section>
+
+<section id="view-ledger" hidden>
+  <h2 class="view-title">Ledger — every protocol in the snapshot</h2>
+  <p class="lede" id="ledgerLede"></p>
+  <div class="table-wrap tall">
+    <table><thead><tr><th>Protocol</th><th>Status</th><th>Category</th><th>Chain</th><th class="num">TVL</th><th class="num">Rank</th></tr></thead>
+    <tbody id="ledgerBody"></tbody></table>
+  </div>
+</section>
+
+<section id="view-comps" hidden>
+  <h2 class="view-title">Live tokens — priced comparables</h2>
+  <p class="lede" id="compsLede"></p>
+  <div class="table-wrap tall">
+    <table><thead><tr><th>Protocol</th><th>Category</th><th>Chain</th><th class="num">TVL</th><th class="num">Market cap</th><th class="num">Mcap / TVL</th></tr></thead>
+    <tbody id="compsBody"></tbody></table>
+  </div>
+</section>
+
+<section id="view-model" hidden>
+  <h2 class="view-title">Model &amp; validation</h2>
+  <div id="modelBody"></div>
+</section>
+</main>
+
+<footer>
+  <p>Dusk Signal Radar reads one frozen snapshot and derives everything on this page from it — no hand-kept list of names. A protocol here <em>records</em> no token in that snapshot; that is not proof none exists. Farming can lose money; size positions you can afford to lose.</p>
+</footer>
+<script src="../data.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

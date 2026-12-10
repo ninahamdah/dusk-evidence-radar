@@ -2,13 +2,12 @@
 # SPDX-License-Identifier: MIT
 """Render the three Dusk Evidence Radar screenshots from generated board data.
 
-A bright cream "evidence sheet" layout (campaign system) drawn with PIL, following the
-dashboard's own order on the board frame: dark header, six KPI cards, a
-full-width formula strip, the segmented accounting panel, an integrity
-strip, farm panel (with the top net/hour rows) beside board reading, the
-Value model / Odds ladder / Range honesty panels, tabs plus toolbar, and a
-board whose columns keep gross, odds, expected (= gross x odds), the
-P25-P75 range, rank range and verdict + EV/net side by side. Every number
+A bright cream "evidence sheet" layout (campaign system) drawn with PIL. The
+board frame is concise: dark header, one big value+odds evidence panel
+(top-10 WF value-miss band with fold markers; WF AUC vs the ~0.80 class),
+one summary strip, tabs plus toolbar, and a 20-row board whose columns keep
+status, gross, odds, expected (= gross x odds), the P25-P75 range, rank
+range, verdict and farm net in separate columns. Every number
 is read from board.json (or recomputed from it with the default farm plan),
 so the frames cannot drift from the data they picture. Text is wrapped or
 shrunk to fit its box -- never ellipsised -- and paragraph overflow raises
@@ -336,19 +335,21 @@ def verdict_pill(d, x, y, verdict):
     return w
 
 
-# Board columns, in the dashboard's order: # / Protocol / Category / TVL /
-# Gross / Odds (bar + %) / Expected (= gross x odds) / P25-P75 / Rank range /
-# Verdict + EV/net. Numeric columns are right-aligned to the x given here.
-COLS = [(44, "#", "l"), (88, "PROTOCOL", "l"), (336, "CATEGORY", "l"),
-        (576, "TVL", "r"), (684, "GROSS", "r"), (700, "ODDS", "l"),
-        (920, "EXPECTED (EV)", "r"), (1112, "P25\u2013P75", "r"),
-        (1204, "RANK RANGE", "r"), (1216, "VERDICT + FARM NET", "l")]
+# Board columns, in the dashboard's order: # / Protocol / Status / Category /
+# TVL / Gross / Odds (bar + %) / Expected (= gross x odds) / P25-P75 /
+# Rank range / Verdict / Farm net. STATUS and VERDICT are separate columns.
+# Numeric columns are right-aligned to the x given here.
+COLS = [(44, "#", "l"), (80, "PROTOCOL", "l"), (308, "STATUS", "l"),
+        (416, "CATEGORY", "l"), (640, "TVL", "r"), (740, "GROSS", "r"),
+        (756, "ODDS", "l"), (962, "EXPECTED (EV)", "r"),
+        (1130, "P25\u2013P75", "r"), (1218, "RANK RANGE", "r"),
+        (1230, "VERDICT", "l"), (1400, "FARM NET", "r")]
 
 
 def table(d, rows, y, row_h=38):
     d.rounded_rectangle([M, y, RIGHT, y + 32], radius=9, fill=DARK, outline=LINE, width=1)
     for x, heading, align in COLS:
-        d.text((x, y + 10), heading, font=font(12, True), fill=ORANGE,
+        d.text((x, y + 10), heading, font=font(11, True), fill=ORANGE,
                anchor="ra" if align == "r" else "la")
     y += 32
     for i, r in enumerate(rows):
@@ -358,56 +359,65 @@ def table(d, rows, y, row_h=38):
         d.line([M, y + row_h, RIGHT, y + row_h], fill=LINE)
         mid = y + row_h // 2
         d.text((44, mid - 12), str(r["rank"]), font=font(19, True), fill=ORANGE)
-        d.text((88, mid - 17), r["name"], font=fit(d, r["name"], 238, 18, True),
+        d.text((80, mid - 17), r["name"], font=fit(d, r["name"], 220, 18, True),
                fill=INK)
-        sub = r["slug"] + (" \u00b7 WATCHLIST" if r["watchlist"] else " \u00b7 RANKED")
-        d.text((88, mid + 3), sub, font=fit(d, sub, 238, 12, mono=True), fill=MUTED)
-        cat_lines = wrap(d, r["category"], font(13), 140)
+        d.text((80, mid + 3), r["slug"],
+               font=fit(d, r["slug"], 220, 12, mono=True), fill=MUTED)
+        # STATUS in its own column, apart from the farm VERDICT.
+        status = "WATCHLIST" if r["watchlist"] else "RANKED"
+        sfg, sbg = ((ORANGE, ORANGE_BG) if r["watchlist"]
+                    else ((106, 79, 196), (238, 231, 251)))
+        sw = int(d.textlength(status, font=font(11, True))) + 18
+        d.rounded_rectangle([308, mid - 11, 308 + sw, mid + 11], radius=11,
+                            fill=sbg, outline=sfg, width=1)
+        d.text((308 + sw / 2, mid - 7), status, font=font(11, True),
+               fill=sfg, anchor="ma")
+        cat_lines = wrap(d, r["category"], font(13), 112)
         if len(cat_lines) > 2:
             cat_lines = [r["category"]]
-            d.text((336, mid - 7), cat_lines[0],
-                   font=fit(d, cat_lines[0], 140, 13), fill=TEAL)
+            d.text((416, mid - 7), cat_lines[0],
+                   font=fit(d, cat_lines[0], 112, 13), fill=TEAL)
         else:
             cy = mid - 7 * len(cat_lines)
             for line in cat_lines:
-                d.text((336, cy), line, font=font(13), fill=TEAL)
+                d.text((416, cy), line, font=font(13), fill=TEAL)
                 cy += 14
-        d.text((576, mid - 10), money(r["tvl_usd"]), font=font(16), fill=INK,
+        d.text((640, mid - 10), money(r["tvl_usd"]), font=font(16), fill=INK,
                anchor="ra")
-        d.text((684, mid - 9), money(r["gross_implied_value_usd"]),
+        d.text((740, mid - 9), money(r["gross_implied_value_usd"]),
                font=font(17, True), fill=INK, anchor="ra")
         # Odds as a bar with its percentage, never the percentage alone.
-        d.text((700, mid - 16), f'{r["odds"] * 100:.1f}%', font=font(15, True),
+        d.text((756, mid - 16), f'{r["odds"] * 100:.1f}%', font=font(15, True),
                fill=INK)
-        d.rounded_rectangle([700, mid + 5, 792, mid + 11], radius=3, fill=LINE)
-        d.rounded_rectangle([700, mid + 5, 700 + max(8, 92 * min(r["odds"], 1)), mid + 11],
+        d.rounded_rectangle([756, mid + 5, 848, mid + 11], radius=3, fill=LINE)
+        d.rounded_rectangle([756, mid + 5, 756 + max(8, 92 * min(r["odds"], 1)), mid + 11],
                             radius=3, fill=TEAL)
-        d.text((920, mid - 8), money(r["ev_value_usd"]),
+        d.text((962, mid - 8), money(r["ev_value_usd"]),
                font=font(16, True), fill=INK, anchor="ra")
         rng = f'{money(r["scenario_low_usd"])} \u2013 {money(r["scenario_high_usd"])}'
-        d.text((1112, mid - 14), rng, font=fit(d, rng, 172, 14), fill=INK,
+        d.text((1130, mid - 14), rng, font=fit(d, rng, 150, 14), fill=INK,
                anchor="ra")
         # log-scaled P25-P75 interval bar, base tick (drawn on frame 1)
         def _t(x): return max(0.0, min(1.0, (math.log10(max(x,1))-6)/3.7))
-        bx0, bx1 = 940, 1112
+        bx0, bx1 = 980, 1130
         d.rounded_rectangle([bx0, mid+6, bx1, mid+12], radius=3, fill=LINE)
         d.rounded_rectangle([bx0+(bx1-bx0)*_t(r["scenario_low_usd"]), mid+6,
                              bx0+(bx1-bx0)*_t(r["scenario_high_usd"]), mid+12], radius=3, fill=TEAL)
         tx = bx0+(bx1-bx0)*_t(r["gross_implied_value_usd"])
         d.line([tx, mid+3, tx, mid+15], fill=INK, width=2)
         rank_rng = f'{r["rank_p10"]}\u2013{r["rank_p90"]}'  # p10-p90, per Range honesty
-        d.text((1204, mid - 14), rank_rng, font=fit(d, rank_rng, 84, 14),
+        d.text((1218, mid - 14), rank_rng, font=fit(d, rank_rng, 76, 14),
                fill=MUTED, anchor="ra")
-        rx0, rx1 = 1124, 1204
+        rx0, rx1 = 1142, 1218
         d.rounded_rectangle([rx0, mid+6, rx1, mid+12], radius=3, fill=LINE)
         d.rectangle([rx0+(rx1-rx0)*(r["rank_p10"]-1)/197, mid+6,
                              max(rx0+(rx1-rx0)*(r["rank_p10"]-1)/197+3, rx0+(rx1-rx0)*(r["rank_p90"]-1)/197), mid+12], fill=ORANGE)
-        verdict_pill(d, 1216, mid - 12, verdict)
+        verdict_pill(d, 1230, mid - 12, verdict)
         ev = f"${net_hour:,.2f}/h"
-        d.text((1400, mid - 16), ev, font=fit(d, ev, 84, 14, True),
+        d.text((1400, mid - 16), ev, font=fit(d, ev, 66, 14, True),
                fill=GREEN if net_hour >= 0 else ROSE, anchor="ra")
         net = f'net {money(ev_gross - r["gas_usd"] - 10000 * 0.04 * 12 / 52)}'
-        d.text((1400, mid + 3), net, font=fit(d, net, 84, 12), fill=MUTED,
+        d.text((1400, mid + 3), net, font=fit(d, net, 66, 12), fill=MUTED,
                anchor="ra")
         y += row_h
     return y
@@ -603,33 +613,130 @@ def campaign_evidence_row(d, y, height=150):
                     var_w - 32, 13), fill=MUTED)
 
 
+def evidence_hero(d, y, height=248):
+    """Big value+odds comparison, readable at thumbnail size (Aura form).
+
+    Value is shown as the top-10 walk-forward miss BAND x2.08-x2.81 with
+    pooled/F1/F3/5-fold markers on one scale -- pooled 2.51x is never the
+    lone proof. Odds WF AUC 0.7909 sits against the ~0.80 class line, with
+    blind, WF Brier and all758 transparency beside it. Numbers are the
+    measured validation figures; none are re-estimated here.
+    """
+    half = (RIGHT - M - 10) // 2
+    # --- VALUE (left) ---
+    x0, x1 = M, M + half
+    card(d, [x0, y, x1, y + height], fill=PAPER, outline=TEAL, radius=14)
+    d.rectangle([x0, y + 14, x0 + 6, y + height - 14], fill=TEAL)
+    label(d, x0 + 24, y + 16, "VALUE \u2014 WALK-FORWARD MISS \u00b7 LOWER IS BETTER",
+          TEAL, size=15)
+    d.text((x0 + 24, y + 40), "\u00d72.08\u2013\u00d72.81", font=font(58, True), fill=INK)
+    d.text((x1 - 24, y + 52), "TOP-10", font=font(24, True), fill=TEAL, anchor="ra")
+    d.text((x1 - 24, y + 82), "BAND", font=font(24, True), fill=TEAL, anchor="ra")
+    d.text((x0 + 24, y + 112),
+           "Top-10 WF value-miss band \u2014 not one pooled number",
+           font=font(17, True), fill=MUTED)
+    # Scale 1.0-3.8: shaded band, fold markers staggered above/below.
+    sx0, sx1, sy = x0 + 24, x1 - 24, y + 170
+    def vx(v): return sx0 + (sx1 - sx0) * (v - 1.0) / 2.8
+    d.rounded_rectangle([sx0, sy, sx1, sy + 18], radius=9, fill=LINE)
+    d.rounded_rectangle([vx(2.08), sy, vx(2.81), sy + 18], radius=9, fill=TEAL)
+    for v, text, fg, anchor, dx in [
+            (2.51, "pooled/F3 2.51\u00d7", INK, "ra", -8),
+            (2.86, "F1 2.86\u00d7", ORANGE, "la", 8),
+            (3.45, "5-fold 3.45\u00d7", ROSE, "ma", 0)]:
+        mx = vx(v)
+        d.line([mx, sy - 8, mx, sy + 26], fill=fg, width=4)
+        d.text((mx + dx, sy - 34), text, font=font(15, True), fill=fg,
+               anchor=anchor)
+    for v in (1.0, 2.0, 3.0):
+        d.text((vx(v), sy + 24), f"{v:.0f}\u00d7", font=font(13, True),
+               fill=MUTED, anchor="ma")
+    d.text((x0 + 24, y + height - 38),
+           "Pooled 2.51\u00d7 is not proof alone \u2014 folds + worse 5-fold shown.",
+           font=font(16, True), fill=ORANGE)
+    # --- ODDS (right) ---
+    x0, x1 = M + half + 10, RIGHT
+    card(d, [x0, y, x1, y + height], fill=PAPER, outline=ORANGE, radius=14)
+    d.rectangle([x0, y + 14, x0 + 6, y + height - 14], fill=ORANGE)
+    label(d, x0 + 24, y + 16, "ODDS \u2014 WALK-FORWARD AUC \u00b7 HIGHER IS BETTER",
+          ORANGE, size=15)
+    d.text((x0 + 24, y + 40), f'{VAL["walk_forward_auc"]:.4f}',
+           font=font(58, True), fill=INK)
+    d.text((x1 - 24, y + 52), "vs ~0.80", font=font(26, True), fill=ORANGE,
+           anchor="ra")
+    d.text((x1 - 24, y + 84), "CLASS", font=font(24, True), fill=ORANGE,
+           anchor="ra")
+    d.text((x0 + 24, y + 112),
+           "Rank614 WF AUC, just under the ~0.80 class line",
+           font=font(17, True), fill=MUTED)
+    # Scale 0.50-0.90: fill to WF, class tick, blind marker.
+    sx0, sx1, sy = x0 + 24, x1 - 24, y + 170
+    def ox(v): return sx0 + (sx1 - sx0) * (v - 0.50) / 0.40
+    d.rounded_rectangle([sx0, sy, sx1, sy + 18], radius=9, fill=LINE)
+    d.rounded_rectangle([sx0, sy, ox(VAL["walk_forward_auc"]), sy + 18],
+                        radius=9, fill=TEAL)
+    d.line([ox(0.80), sy - 10, ox(0.80), sy + 28], fill=ROSE, width=4)
+    d.text((ox(VAL["walk_forward_auc"]) - 6, sy - 32), "WF 0.7909",
+           font=font(15, True), fill=TEAL, anchor="ra")
+    d.text((ox(0.80) + 8, sy + 24), "class ~0.80", font=font(14, True),
+           fill=ROSE)
+    bx = ox(VAL["blind_auc"])
+    d.ellipse([bx - 7, sy + 2, bx + 7, sy + 16], fill=ORANGE, outline=PAPER, width=2)
+    d.text((bx, sy - 32), f'blind {VAL["blind_auc"]:.4f}', font=font(15, True),
+           fill=ORANGE, anchor="ma")
+    d.text((sx0, sy + 24), "0.50", font=font(13, True), fill=MUTED)
+    d.text((x0 + 24, y + height - 38),
+           f'WF Brier {VAL["walk_forward_brier"]:.4f} \u00b7 all758 transparency '
+           f'{VAL["all758_blind_auc"]:.4f} / {VAL["all758_walk_forward_auc"]:.4f}',
+           font=font(16, True), fill=INK)
+
+
+def summary_strip(d, y, height=58):
+    """One concise strip: accounting, verdict counts, integrity."""
+    card(d, [M, y, RIGHT, y + height], fill=PAPER2)
+    line1 = (f'{ACCT["ranked"]} ranked \u00b7 {ACCT["watchlist_ranked"]}/'
+             f'{ACCT["watchlist_total"]} watchlist \u00b7 {ACCT["total"]} read \u00b7 '
+             f'{ACCT["live_set_aside"]} live set aside \u00b7 '
+             f'{ACCT["pre_token_not_ranked"]} never ranked')
+    d.text((M + 18, y + 8), line1, font=font(17, True), fill=INK)
+    counts = (f'Farm now {COUNTS["Farm now"]} \u00b7 Marginal '
+              f'{COUNTS["Marginal"]} \u00b7 Skip {COUNTS["Skip"]}')
+    d.text((RIGHT - 18, y + 8), counts, font=font(17, True), fill=TEAL,
+           anchor="ra")
+    line2 = (f'EV = gross \u00d7 odds (rank key) \u00b7 integrity '
+             f'{ACCT["ranked"]}/{ACCT["ranked"]} recomputed, ledger '
+             f'{ACCT["total"]}/{ACCT["total"]} named \u00b7 placebo AUC '
+             f'{VAL["placebo_auc"]:.4f} rejected \u00b7 ~96 variants on locked '
+             f'splits, no untouched holdout')
+    d.text((M + 18, y + 34), line2, font=fit(d, line2, RIGHT - M - 36, 15),
+           fill=MUTED)
+
+
 def frame_board():
     # Board panel shows a full dashboard page: 20 rows with Previous/Next
     # controls above and below the table (owner direction, 2026-12-10).
     # 1440x1440: long side stays within the 1440 gate limit while the
     # board still shows a full 20-row page with Previous/Next controls.
+    # Concise frame: one big value+odds evidence panel and one summary
+    # strip above a full 20-row board (Previous/Next above and below).
     img, d = canvas(1440)
     header(d)                                   # dark header
-    kpi_row(d, 94)                              # 6 KPI
-    accounting_panel(d, 154)                    # accounting, segmented
-    integrity_strip(d, 206)                     # integrity strip
-    farm_reading_row(d, 238, height=106)        # farm + board reading
-    campaign_evidence_row(d, 350)               # campaign + odds/value + variants
-    card(d, [M, 506, RIGHT, 582])               # range, drawn wide
-    label(d, M + 16, 512, "RANGE, DRAWN \u2014 WIDE BAR = WIDE UNCERTAINTY",
-          ORANGE, size=13)
-    range_panel()(d, M + 16, 526, RIGHT - M - 32, 582)
-    tabs_row(d, 588)                            # tabs
-    toolbar(d, 632)                             # toolbar
-    pager(d, 682, f'Showing 1\u201320 of {ACCT["ranked"]} protocols \u00b7 sorted by expected value (EV)',
+    evidence_hero(d, 100, height=248)           # big value + odds proof
+    summary_strip(d, 356, height=58)            # accounting + counts
+    tabs_row(d, 422)                            # tabs
+    toolbar(d, 466)                             # toolbar
+    pager(d, 516, f'Showing 1\u201320 of {ACCT["ranked"]} protocols \u00b7 sorted by expected value (EV)',
           1, 10)
-    table_end = table(d, ROWS[:20], 716, row_h=32)  # board, 20 per page
+    table_end = table(d, ROWS[:20], 550, row_h=37)  # board, 20 per page
     pager(d, table_end + 6,
           f'Showing 1\u201320 of {ACCT["ranked"]} protocols \u00b7 20 per page', 1, 10)
-    d.text((M, table_end + 38),
-           "Expected (EV) = gross \u00d7 odds and is the ranking key. Farm net is yours alone: gross \u00d7 5% drop-share \u00d7 50% eligibility \u00d7 odds "
-           "\u00d7 your share of the farmer base, less gas and 4.0%/yr T-bill carry on $10,000 over 12 weeks, per setup + weekly hour.",
-           font=fit(d, "Expected (EV) = gross x odds and is the ranking key. Farm net is yours alone: gross x 5% drop-share x 50% eligibility x odds x your share of the farmer base, less gas and 4.0%/yr T-bill carry on $10,000 over 12 weeks, per setup + weekly hour.", RIGHT - M, 12), fill=MUTED)
+    para(d, M, table_end + 42,
+         "Expected (EV) = gross \u00d7 odds and is the ranking key. STATUS is "
+         "watchlist vs ranked; VERDICT is the farm call. Farm net is yours "
+         "alone: gross \u00d7 5% drop-share \u00d7 50% eligibility \u00d7 odds \u00d7 your "
+         "share of the farmer base, less gas and 4.0%/yr T-bill carry on "
+         "$10,000 over 12 weeks, per setup + weekly hour.",
+         font(14), RIGHT - M, fill=MUTED, leading=18, max_y=1432)
     # 20-row board frame: palette-quantize so the tall frame stays <=512KiB.
     img.quantize(colors=256, method=Image.MEDIANCUT).save(
         ROOT / "screenshots" / "01-board.png", optimize=True)

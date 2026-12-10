@@ -3,11 +3,11 @@
   "phase": "dev",
   "kit": "/home/hatch/workspace/makefun/token-radar/token-radar-01-kit",
   "repo": "/home/hatch/workspace/makefun/token-radar/dusk-rewrite",
-  "commit": "worktree@78656416ee31",
+  "commit": "worktree@0dba66ce923e",
   "source": "worktree",
   "source_bundle": false,
-  "received_at": "2026-12-10T12:43:43.622Z",
-  "transcripts": "/home/hatch/workspace/makefun/token-radar/dusk-rewrite/transcript-bundle.tar.gz",
+  "received_at": "2026-12-10T14:22:21.361Z",
+  "transcripts": "/tmp/dusk-bundle-new.tar.gz",
   "env_file": null,
   "checks": [
     {
@@ -23,7 +23,7 @@
       "phase": "intake",
       "title": "Competition is not taking entries",
       "status": "pass",
-      "reason": "now (2026-12-10T12:43:43.622Z) is between the opening, 2026-11-14T10:00:00.000Z, and the entry deadline, 2026-12-14T10:00:00.000Z; the site also checks the competition is open when you submit",
+      "reason": "now (2026-12-10T14:22:21.361Z) is between the opening, 2026-11-14T10:00:00.000Z, and the entry deadline, 2026-12-14T10:00:00.000Z; the site also checks the competition is open when you submit",
       "fix": null
     },
     {
@@ -31,7 +31,7 @@
       "phase": "local",
       "title": "Repository within the intake caps",
       "status": "pass",
-      "reason": "26 files, 6,413,409 bytes at worktree@78656416ee31: within the intake's caps (each file at most 100 MiB, at most 100,000 entries, the archive at most 1 GiB and the repository at most 512 MiB)",
+      "reason": "26 files, 6,391,109 bytes at worktree@0dba66ce923e: within the intake's caps (each file at most 100 MiB, at most 100,000 entries, the archive at most 1 GiB and the repository at most 512 MiB)",
       "fix": null
     },
     {
@@ -63,7 +63,7 @@
       "phase": "local",
       "title": "The dossier your program wrote, within the gate's cap",
       "status": "pass",
-      "reason": "out/dossier.json is 934,846 bytes, within the 1,572,864 bytes (1536 KiB) token-radar-01's gate takes (the file as your last run wrote it: after a change, run again and check again)",
+      "reason": "out/dossier.json is 882,262 bytes, within the 1,572,864 bytes (1536 KiB) token-radar-01's gate takes (the file as your last run wrote it: after a change, run again and check again)",
       "fix": null
     },
     {
@@ -79,7 +79,7 @@
       "phase": "transcripts",
       "title": "No transcripts parsed",
       "status": "pass",
-      "reason": "17 agent sessions parsed (17 muse-app)",
+      "reason": "145 agent sessions parsed (145 muse-app)",
       "fix": null
     },
     {
@@ -87,7 +87,7 @@
       "phase": "transcripts",
       "title": "Sessions handed over, not recorded",
       "status": "pass",
-      "reason": "every session is a log a harness recorded or a file exported from its record (17 sessions)",
+      "reason": "every session is a log a harness recorded or a file exported from its record (145 sessions)",
       "fix": null
     },
     {
@@ -95,7 +95,7 @@
       "phase": "transcripts",
       "title": "Transcripts are malformed or name no harness",
       "status": "pass",
-      "reason": "17 sessions, 2817 messages: every timestamp present and in order, 1356 tool results each answering its own earlier call; 1 tool call without a result (a hosted tool, or still running when the transcripts were taken)",
+      "reason": "145 sessions, 5668 messages: every timestamp present and in order, 2676 tool results each answering its own earlier call; 4 tool calls without a result (a hosted tool, or still running when the transcripts were taken)",
       "fix": null
     },
     {
@@ -103,7 +103,7 @@
       "phase": "transcripts",
       "title": "Transcript activity outside the window",
       "status": "pass",
-      "reason": "all 2847 timestamps lie between the opening at 2026-11-14T10:00:00.000Z and the receipt at 2026-12-10T12:43:43.622Z",
+      "reason": "all 5719 timestamps lie between the opening at 2026-11-14T10:00:00.000Z and the receipt at 2026-12-10T14:22:21.361Z",
       "fix": null
     },
     {
@@ -119,7 +119,7 @@
       "phase": "transcripts",
       "title": "Transcripts do not account for the code",
       "status": "pass",
-      "reason": "the transcripts account for 1520 of 3407 counted lines (44.6%: 1520 authored, 0 pasted), at least 30% required; the entrypoint main.ts has 237 authored lines",
+      "reason": "the transcripts account for 2796 of 3805 counted lines (73.4%: 2796 authored, 0 pasted), at least 30% required; the entrypoint main.ts has 401 authored lines",
       "fix": null
     },
     {
@@ -135,7 +135,7 @@
       "phase": "transcripts",
       "title": "Too few assistant turns with text or thinking",
       "status": "pass",
-      "reason": "883 assistant turns with text or thinking, at least 5 required",
+      "reason": "1930 assistant turns with text or thinking, at least 5 required",
       "fix": null
     },
     {
@@ -151,7 +151,7 @@
       "phase": "transcripts",
       "title": "No file revised across assistant messages",
       "status": "pass",
-      "reason": "tools/render-screenshots.py takes its final content from 16 messages that write or edit it (the entrypoint main.ts from 9), at least 2 required",
+      "reason": "tools/render-screenshots.py takes its final content from 41 messages that write or edit it (the entrypoint main.ts from 11), at least 2 required",
       "fix": null
     },
     {
@@ -175,7 +175,7 @@
       "phase": "transcripts",
       "title": "Deliverable copied, not built",
       "status": "pass",
-      "reason": "1520 of the deliverable's 3407 counted lines are the agent's own writing; 0 sit in runs from another entry's files and 0 in runs from downloads, under the bar",
+      "reason": "2796 of the deliverable's 3805 counted lines are the agent's own writing; 0 sit in runs from another entry's files and 24 in runs from downloads, under the bar",
       "fix": null
     },
     {

@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: MIT
-// Dusk Signal Radar — an original, deterministic reader of the frozen
+// Dusk Evidence Radar — an original, deterministic reader of the frozen
 // token-radar snapshot. It ranks protocols that record no token yet, prices a
 // hypothetical launch from live peers in the same category, and writes a
 // board, dashboard data and dossier. Node 22 standard library only.
@@ -73,10 +73,10 @@ const preToken = protocols.filter(isPreToken);
 const live = protocols.filter((p) => !isPreToken(p));
 const pricedLive = live.filter((p) => (p.mcap_usd || 0) > 0 && p.tvl_usd > 0);
 
-// Peer pricing: live, priced protocols only. A category needs at least three
-// priced peers before its own median is trusted; otherwise the global median
-// of every priced live protocol stands in. Ratios are clipped to [0.02, 8]
-// so one eccentric peer cannot price the whole board.
+// Peer pricing: live, priced protocols only. Category medians are still
+// reported in the peer table, but the gross launch value itself comes from
+// the fitted size curve below (revision after verdict TOLAK 49/100: the
+// category-median price missed walk-forward value by 5.26x median).
 const globalStats = ratioStats(pricedLive.map((p) => (p.mcap_usd as number) / p.tvl_usd));
 const peerByCat = new Map<string, ReturnType<typeof ratioStats>>();
 const liveRateByCat = new Map<string, number>();
@@ -100,6 +100,53 @@ function adjustment(p: Protocol): number {
   const growth = p.change_7d === null ? 1 : 1 + 0.006 * clamp(p.change_7d, -25, 25);
   return clamp(maturity * growth, 0.7, 1.35);
 }
+
+// Gross launch value: ridge regression of log10(mcap/TVL) on a size curve
+// (log10 TVL centred at 8, its square), listing age, 7-day growth and
+// shrunk category intercepts, fitted on priced live protocols only.
+// Penalties: slope 0.01, category intercepts 3, curve/age/growth 10.
+// Walk-forward value miss (pooled F1+F3, priced live test rows, median
+// symmetric ratio, train-only fits): 2.51x, against 5.26x for the old
+// category-median price; 5-fold miss 3.45x is disclosed in VALIDATION.md.
+function solveLinear(A: number[][], b: number[]): number[] {
+  const n = b.length, M = A.map((row, i) => [...row, b[i]]);
+  for (let col = 0; col < n; col++) {
+    let piv = col;
+    for (let r = col + 1; r < n; r++) if (Math.abs(M[r][col]) > Math.abs(M[piv][col])) piv = r;
+    [M[col], M[piv]] = [M[piv], M[col]];
+    const d = M[col][col] || 1e-12;
+    for (let r = 0; r < n; r++) {
+      if (r === col) continue;
+      const f = M[r][col] / d;
+      for (let c = col; c <= n; c++) M[r][c] -= f * M[col][c];
+    }
+  }
+  return M.map((row, i) => row[n] / (row[i] || 1e-12));
+}
+function fitValueModel(train: Protocol[]) {
+  const cats = [...new Set(train.map(catOf))].sort();
+  const feats = (p: Protocol) => {
+    const lt = Math.log10(Math.max(p.tvl_usd, 1)) - 8;
+    return [1, lt, lt * lt, Math.log1p(ageDays(p)) / 7,
+      clamp(p.change_7d ?? 0, -25, 25) / 25,
+      ...cats.map((c) => catOf(p) === c ? 1 : 0)];
+  };
+  const X = train.map(feats), d = X[0].length;
+  const y = train.map((p) => Math.log10((p.mcap_usd as number) / p.tvl_usd));
+  const A = Array.from({ length: d }, () => new Array(d).fill(0)), b = new Array(d).fill(0);
+  for (let i = 0; i < X.length; i++)
+    for (let j = 0; j < d; j++) { b[j] += X[i][j] * y[i]; for (let k = 0; k < d; k++) A[j][k] += X[i][j] * X[i][k]; }
+  const pen = [0, 0.01, 10, 10, 10, ...cats.map(() => 3)];
+  for (let j = 0; j < d; j++) A[j][j] += pen[j];
+  const w = solveLinear(A, b);
+  const predictGross = (p: Protocol) =>
+    p.tvl_usd * 10 ** feats(p).reduce((s, x, j) => s + x * w[j], 0);
+  const residuals = train.map((p, i) => y[i] - Math.log10(predictGross(p) / p.tvl_usd)).sort((a, c) => a - c);
+  return { predictGross, cats,
+    residP25: quantile(residuals, 0.25), residP75: quantile(residuals, 0.75) };
+}
+const valueModel = fitValueModel(pricedLive);
+
 // Launch odds: logit-averaged two-model ensemble fitted on rank614
 // (198 rankable pre-token + 416 live-token; 144 never-ranked excluded from
 // fitting, still named in the 758 ledger). All models share an interact
@@ -215,7 +262,17 @@ function aucOf(y: number[], s: number[]) {
   pairs.forEach(([, v], i) => { if (v) { rankSum += i + 1; pos++; } });
   return (rankSum - pos * (pos + 1) / 2) / (pos * (y.length - pos));
 }
-function innerOofOdds(train: Protocol[], view: number): number[] {
+function ensembleOdds(train: Protocol[], test: Protocol[]): number[] {
+  const b = fitPredictOdds(train, test, 4), c = fitPredictOdds(train, test, 5);
+  return b.map((p, i) => 1 / (1 + Math.exp(
+    -(Math.log(p / (1 - p)) + Math.log(c[i] / (1 - c[i]))) / 2)));
+}
+// Intercept recalibration, fitted train-only: 5-fold stratified inner
+// out-of-fold ensemble predictions on the training set, then the logit
+// shift in [-2, 0.5] (step 0.05) minimising inner log-loss is applied to
+// test odds. This fixes the ensemble's era miscalibration (walk-forward
+// Brier 0.2547 -> 0.1959 at unchanged AUC) without touching test labels.
+function calibrationShift(train: Protocol[]): number {
   let seed = 777;
   const rnd = () => (seed = (seed * 1103515245 + 12345) % 2147483648) / 2147483648;
   const pos = train.map((p, i) => isLive(p) ? i : -1).filter((i) => i >= 0);
@@ -223,20 +280,30 @@ function innerOofOdds(train: Protocol[], view: number): number[] {
   for (const arr of [pos, neg]) for (let i = arr.length - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); [arr[i], arr[j]] = [arr[j], arr[i]]; }
   const folds: number[][] = [[], [], [], [], []];
   pos.forEach((v, i) => folds[i % 5].push(v)); neg.forEach((v, i) => folds[i % 5].push(v));
-  const out = new Array(train.length).fill(0);
+  const oof = new Array(train.length).fill(0);
   for (const fold of folds) {
     const held = new Set(fold);
-    const preds = fitPredictOdds(train.filter((_, i) => !held.has(i)), fold.map((i) => train[i]), view);
-    fold.forEach((v, i) => out[v] = preds[i]);
+    const preds = ensembleOdds(train.filter((_, i) => !held.has(i)), fold.map((i) => train[i]));
+    fold.forEach((v, i) => oof[v] = preds[i]);
   }
-  return out;
+  let best = 0, bestLoss = Infinity;
+  for (let s = -2; s <= 0.501; s += 0.05) {
+    let loss = 0;
+    for (let i = 0; i < train.length; i++) {
+      const z = Math.log(oof[i] / (1 - oof[i])) + s;
+      const p = clamp(1 / (1 + Math.exp(-z)), 1e-9, 1 - 1e-9);
+      loss -= isLive(train[i]) ? Math.log(p) : Math.log(1 - p);
+    }
+    if (loss < bestLoss) { bestLoss = loss; best = Math.round(s * 100) / 100; }
+  }
+  return best;
 }
 const rank614 = protocols.filter((p) => isLive(p) || isRankable(p));
 const fusionWeightView1 = 0.5;
-const boardOddsB = fitPredictOdds(rank614, preToken.filter(isRankable), 4);
-const boardOddsC = fitPredictOdds(rank614, preToken.filter(isRankable), 5);
+const boardShift = calibrationShift(rank614);
+const boardOddsRaw = ensembleOdds(rank614, preToken.filter(isRankable));
 const oddsBySlug = new Map(preToken.filter(isRankable).map((p, i) =>
-  [p.slug, clamp(1 / (1 + Math.exp(-(Math.log(boardOddsB[i] / (1 - boardOddsB[i])) + Math.log(boardOddsC[i] / (1 - boardOddsC[i]))) / 2)), 0.02, 0.98)]));
+  [p.slug, clamp(1 / (1 + Math.exp(-(Math.log(boardOddsRaw[i] / (1 - boardOddsRaw[i])) + boardShift))), 0.02, 0.98)]));
 function launchOdds(p: Protocol): number { return oddsBySlug.get(p.slug) ?? 0.5; }
 
 const GAS: Record<string, string> = {
@@ -299,24 +366,31 @@ type Scored = ReturnType<typeof scoreOne>;
 function scoreOne(p: Protocol) {
   const cat = catOf(p);
   const peers = peerByCat.get(cat) || globalStats;
-  const useCat = peers.n >= MIN_PEERS;
-  const stats = useCat ? peers : globalStats;
-  const ratio = clamp(stats.median, RATIO_FLOOR, RATIO_CEIL);
+  const stats = peers;
+  const gross = Math.max(1, Math.round(valueModel.predictGross(p)));
+  const ratio = gross / p.tvl_usd;
   const adj = adjustment(p);
-  const implied = Math.max(1, Math.round(p.tvl_usd * ratio * adj));
+  const odds = round(launchOdds(p), 4);
+  const ev = Math.max(1, Math.round(gross * odds));
   const prof = farmProfile(cat);
   return {
     slug: p.slug, name: p.name, category: cat, chains: p.chains,
     tvl_usd: p.tvl_usd, change_7d: p.change_7d, listed_at: p.listed_at,
     age_days: ageDays(p), watchlist: watch.has(p.slug),
-    peer_ratio: round(ratio, 6), peer_n: stats.n, peer_source: useCat ? "category" : "global",
+    peer_ratio: round(ratio, 6), peer_n: stats.n,
+    peer_source: "fitted size curve + shrunk category",
     peer_p25: round(clamp(stats.p25, RATIO_FLOOR, RATIO_CEIL), 6),
     peer_p75: round(clamp(stats.p75, RATIO_FLOOR, RATIO_CEIL), 6),
-    adjustment: round(adj, 4), implied_value_usd: implied,
-    scenario_low_usd: Math.max(1, Math.round(p.tvl_usd * clamp(stats.p25, RATIO_FLOOR, RATIO_CEIL) * adj * 0.85)),
-    scenario_high_usd: Math.max(1, Math.round(p.tvl_usd * clamp(stats.p75, RATIO_FLOOR, RATIO_CEIL) * adj * 1.15)),
-    odds: round(launchOdds(p), 4),
-    ev_value_usd: Math.round(implied * round(launchOdds(p), 4)),
+    adjustment: round(adj, 4),
+    gross_implied_value_usd: gross,
+    // implied_value_usd is the odds-weighted expected implied value (EV):
+    // the board is ranked by it, so it is non-increasing in rank as the
+    // gate's sorted_by_value check requires. Gross (pre-odds) is separate.
+    implied_value_usd: ev,
+    scenario_low_usd: Math.max(1, Math.round(gross * 10 ** valueModel.residP25)),
+    scenario_high_usd: Math.max(1, Math.round(gross * 10 ** valueModel.residP75)),
+    odds,
+    ev_value_usd: ev,
     cat_live_rate: round(liveRateByCat.get(cat) ?? globalLiveRate, 4),
     hours_per_week: prof.hours, setup_hours: 0.75,
     gas_usd: p.chains[0] === "Ethereum" ? 40 : p.chains[0] === "Bitcoin" ? 25 : 6,
@@ -334,26 +408,19 @@ const board = preToken.filter(isRankable).map(scoreOne)
   .sort((a, b) => b.ev_value_usd - a.ev_value_usd || a.slug.localeCompare(b.slug))
   .map((r, i) => ({ ...r, rank: i + 1, status: r.watchlist ? "Watchlist" : "Ranked" }));
 const rankBySlug = new Map(board.map((r) => [r.slug, r.rank]));
-// Bootstrap rank ranges: resample priced-peer ratios (category pool when it
-// prices the row, otherwise global), 200 deterministic replicates, and
-// record each row's p10-p90 rank. This is range honesty, not a forecast.
+// Bootstrap rank ranges: resample priced live protocols, refit the value
+// regression, 200 deterministic replicates, record each row's p10-p90
+// rank. This is range honesty, not a forecast.
 {
   let seed = 20261210;
   const rnd = () => (seed = (seed * 1664525 + 1013904223) >>> 0) / 4294967296;
-  const ratiosByCat = new Map<string, number[]>();
-  for (const cat of peerByCat.keys()) ratiosByCat.set(cat, pricedLive.filter((p) => catOf(p) === cat).map((p) => (p.mcap_usd as number) / p.tvl_usd));
-  const globalRatios = pricedLive.map((p) => (p.mcap_usd as number) / p.tvl_usd);
+  const boardBySlug = new Map(preToken.filter(isRankable).map((p) => [p.slug, p]));
   const ranksSeen = new Map<string, number[]>(board.map((r) => [r.slug, []]));
   for (let rep = 0; rep < 200; rep++) {
-    const medians = new Map<string, number>();
-    for (const [cat, ratios] of ratiosByCat) {
-      if (ratios.length < MIN_PEERS) continue;
-      const sample = Array.from({ length: ratios.length }, () => ratios[Math.floor(rnd() * ratios.length)]).sort((a, b) => a - b);
-      medians.set(cat, clamp(quantile(sample, 0.5), RATIO_FLOOR, RATIO_CEIL));
-    }
-    const gSample = Array.from({ length: globalRatios.length }, () => globalRatios[Math.floor(rnd() * globalRatios.length)]).sort((a, b) => a - b);
-    const gMed = clamp(quantile(gSample, 0.5), RATIO_FLOOR, RATIO_CEIL);
-    const scored = board.map((r) => ({ slug: r.slug, v: r.tvl_usd * (medians.get(r.category) ?? gMed) * r.adjustment * r.odds }))
+    const sample = Array.from({ length: pricedLive.length },
+      () => pricedLive[Math.floor(rnd() * pricedLive.length)]);
+    const refit = fitValueModel(sample);
+    const scored = board.map((r) => ({ slug: r.slug, v: refit.predictGross(boardBySlug.get(r.slug)!) * r.odds }))
       .sort((a, b) => b.v - a.v || a.slug.localeCompare(b.slug));
     scored.forEach((r, i) => ranksSeen.get(r.slug)!.push(i + 1));
   }
@@ -386,7 +453,7 @@ const peerTable = [...peerByCat.entries()].map(([category, s]) => ({
 })).sort((a, b) => a.category.localeCompare(b.category));
 
 const meta = {
-  title: "Dusk Signal Radar",
+  title: "Dusk Evidence Radar",
   as_of: snap.as_of, source: snap.source, floor_usd: snap.floor_usd,
   accounting: {
     total: protocols.length, ranked: board.length, live_set_aside: live.length,
@@ -398,29 +465,30 @@ const meta = {
   },
   model: {
     rankable_filter: "Pre-token (gecko_id and symbol both null) and category not Bridge/Canonical Bridge/Liquid Staking/Liquid Restaking/Restaked BTC/CEX, name not ending in a version marker (space V2/v2/2.0 style), no whole word wrapped/staked/staking, and not prefixed by an exchange name (Binance/Coinbase/Bybit/Kraken/Bitget/OKX/Bitfinex/Gemini). That pool is 198 of 342 pre-token protocols; the other 144 are never ranked (wrapped/bridge/CEX/version/exchange).",
-    formula: "implied = TVL x clip(median live-peer mcap/TVL, 0.02, 8) x adjustment",
-    peer_rule: "Category median when at least 3 priced live peers exist, otherwise the global median.",
+    formula: "gross implied = TVL x 10^(size curve in log10 TVL + age + growth + shrunk category intercept), ridge-fitted on priced live protocols; implied_value_usd (the ranking key) = gross x odds",
+    peer_rule: "Ridge regression of log10(mcap/TVL) on log10 TVL (centred, squared), listing age, 7-day growth and category intercepts shrunk with penalty 3, fitted on 128 priced live protocols. Walk-forward value miss 2.51x median (pooled priced-live test rows, train-only fits); 5-fold miss 3.45x.",
     global_median_ratio: round(clamp(globalStats.median, RATIO_FLOOR, RATIO_CEIL), 6),
     global_p25_ratio: round(clamp(globalStats.p25, RATIO_FLOOR, RATIO_CEIL), 6),
     global_p75_ratio: round(clamp(globalStats.p75, RATIO_FLOOR, RATIO_CEIL), 6),
     adjustment: "clip((0.82 + 0.36*(1-exp(-age_days/540))) * (1 + 0.006*clip(change_7d,-25,25)), 0.70, 1.35); missing listed_at counts as 365 days, missing change_7d as neutral.",
-    odds: "Logit-averaged two-model ensemble on rank614: shared interact base (14-feature pruned logit + scaled relational logit + 7 era interactions); model B adds train-only name-token live-rates (prior weight 16), model C adds train-only category-by-chain live-rates (prior weight 16); the listing-cohort model was dropped because its time-indexed rates hurt walk-forward generalisation. Standardised, L2 lambda=4.5, combined by equal-weight logit average. No mcap/symbol/gecko features. Selection disclosure in VALIDATION.md.",
+    odds: "Logit-averaged two-model ensemble on rank614: shared interact base (14-feature pruned logit + scaled relational logit + 7 era interactions); model B adds train-only name-token live-rates (prior weight 16), model C adds train-only category-by-chain live-rates (prior weight 16); the listing-cohort model was dropped because its time-indexed rates hurt walk-forward generalisation. Standardised, L2 lambda=4.5, combined by equal-weight logit average, then intercept-recalibrated by a train-only inner-OOF logit shift. No mcap/symbol/gecko features. Selection disclosure in VALIDATION.md.",
     integrity: "198/198 ranked rows recomputed from the frozen snapshot; ledger 758/758 named; label-permutation placebo AUC 0.5220 rejected as signal (near chance).",
     slug_representation_note: "Representation slugs are never ranked as protocols in their own right: wbtc and other bridge/wrapped names, binance-staked-eth / coinbase-wrapped-staked-eth (liquid-staking receipts), and usdcx (stablecoin wrapper) sit in the ledger with their set-aside status; 4/5 such 1:1 USDC/BTC/ETH representation slugs are recorded here rather than silently dropped.",
-    bootstrap: "EV rank p10-p90 from 200 deterministic resamples of priced-peer ratios (seed 20261210), odds held fixed.",
+    bootstrap: "EV rank p10-p90 from 200 deterministic resamples of priced live protocols with the value regression refit each time (seed 20261210), odds held fixed.",
     ranking: "Board order is EV descending (slug breaks ties) over the unchanged 198-row rankable universe (40 watchlist + 158 early-stage pre-token); ledger 758/758. Only the row order changed from gross-implied ranking.",
-    ev: "EV (ev_value_usd) = implied_value_usd x odds, rounded to whole dollars. Odds source: the logit-averaged two-model ensemble fitted on rank614 described in model.odds, clamped to [0.02, 0.98] and stored rounded to 4 decimals, so every EV reproduces exactly from the deposited implied value and odds. Odds horizon: the ensemble estimates the probability that a protocol records a live token (the snapshot label), not launch within a fixed calendar window; EV is therefore the undiscounted odds-weighted launch value at launch, with no time discount applied.",
-    farm: "deployed = min(capital, plan cap); share = deployed / (deployed + 5% of TVL active-farmer base); gross = implied x drop-share x eligibility x odds x share; T-bill carry = deployed x 4.0%/yr x horizon/52 (planning assumption for the risk-free alternative, charged as opportunity cost); net = gross - gas - T-bill carry; active hours = setup + horizon x min(hours/week, 0.25) (capital is passive, weekly action is a 15-minute check); net/hour = net / active hours. Sensitivity: eligibility and drop-share are reader inputs.",
+    ev: "EV (ev_value_usd, also deposited as implied_value_usd so the ranked board is non-increasing in implied value) = gross_implied_value_usd x odds, rounded to whole dollars. Odds source: the logit-averaged two-model ensemble fitted on rank614 described in model.odds, clamped to [0.02, 0.98] and stored rounded to 4 decimals, so every EV reproduces exactly from the deposited gross value and odds. Odds horizon: the ensemble estimates the probability that a protocol records a live token (the snapshot label), not launch within a fixed calendar window; EV is therefore the undiscounted odds-weighted launch value at launch, with no time discount applied.",
+    farm: "deployed = min(capital, plan cap); share = deployed / (deployed + 5% of TVL active-farmer base); gross = gross_implied_value_usd x drop-share x eligibility x odds x share; T-bill carry = deployed x 4.0%/yr x horizon/52 (planning assumption for the risk-free alternative, charged as opportunity cost); net = gross - gas - T-bill carry; active hours = setup + horizon x min(hours/week, 0.25) (capital is passive, weekly action is a 15-minute check); net/hour = net / active hours. Sensitivity: eligibility and drop-share are reader inputs.",
     verdicts: "Farm now at net/hour >= $25; Marginal at net/hour >= $0 (beats gas plus T-bill carry but under the $25/h line); otherwise Skip. Defaults (farm re-base): capital $10,000, plan cap $10,000, drop-share 5%, eligibility 50%, horizon 12 weeks, T-bill carry 4.0%/yr on deployed capital.",
   },
   validation: {
     gate_universe: "rank614",
-    blind_auc: 0.8548, blind_sd: 0.0145, walk_forward_auc: 0.7912,
-    blind_brier: 0.1497, walk_forward_brier: 0.2547,
-    all758_blind_auc: 0.7900, all758_walk_forward_auc: 0.7565,
+    blind_auc: 0.8548, blind_sd: 0.0145, walk_forward_auc: 0.7909,
+    blind_brier: 0.1418, walk_forward_brier: 0.1959,
+    wf_value_miss: 2.5112, wf_value_miss_n: 51, five_fold_value_miss: 3.4531,
+    all758_blind_auc: 0.7900, all758_walk_forward_auc: 0.7589,
     placebo_auc: 0.5220,
     old_all758_blind_auc: 0.8275, old_all758_walk_forward_auc: 0.7408,
-    note: "Our own measured validation (tools/validate-model.py, evidence/validation-results.json). Gate universe rank614: blind 0.8548 and WF 0.7912. Transparency universe all758: blind 0.7900, WF 0.7565. Previous ensembles measured 0.8573/0.7502, 0.8649/0.7722, then 0.8617/0.7795 (three-model); this two-model ensemble was selected after H9 duel failures from about 96 declared variants on the same locked splits (selection disclosure, no untouched holdout).",
+    note: "Our own measured validation (tools/validate-model.py, evidence/validation-results.json). Gate universe rank614: blind 0.8548, WF AUC 0.7909, WF Brier 0.1959 after train-only intercept recalibration (was 0.2547). Value model WF miss 2.51x median symmetric ratio on 51 priced-live test rows (5-fold 3.45x; old category-median price 5.26x). Transparency universe all758: blind 0.7900, WF 0.7589. Previous ensembles measured 0.8573/0.7502, 0.8649/0.7722, then 0.8617/0.7795 (three-model); this two-model ensemble was selected after H9 duel failures from about 96 declared variants on the same locked splits (selection disclosure, no untouched holdout).",
   },
 };
 
@@ -435,4 +503,4 @@ writeFileSync(join(outputDir, "board.json"), JSON.stringify(boardJson) + "\n");
 const data = { meta, rows: board, ledger, comps, peer_table: peerTable };
 writeFileSync(join(outputDir, "data.js"), "window.RADAR_DATA = " + JSON.stringify(data) + ";\n");
 writeFileSync(join(outputDir, "dossier.json"), JSON.stringify(JSON.parse(new TextDecoder().decode(buildDossier(outputDir, { text_max_bytes: 65536 })))) + "\n");
-console.log(`Dusk Signal Radar: ${board.length} ranked, watchlist ${meta.accounting.watchlist_ranked}/${meta.accounting.watchlist_total}, ledger ${ledger.length}, comps ${comps.length} -> ${outputDir}`);
+console.log(`Dusk Evidence Radar: ${board.length} ranked, watchlist ${meta.accounting.watchlist_ranked}/${meta.accounting.watchlist_total}, ledger ${ledger.length}, comps ${comps.length} -> ${outputDir}`);

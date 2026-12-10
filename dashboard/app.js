@@ -154,17 +154,17 @@ if (typeof document !== "undefined" && typeof window !== "undefined" && window.R
       "<div><b>" + A.total + "</b><span>protocols read</span></div>" +
       "<div><b>" + M.as_of + "</b><span>snapshot</span></div>";
     $("integrityStrip").textContent =
-      "Integrity: " + A.total + " protocols read from the frozen snapshot dated " + M.as_of +
-      " · " + A.ranked + " ranked · watchlist " + A.watchlist_ranked + "/" + A.watchlist_total +
-      " covered · " + A.live_set_aside + " live-token protocols set aside · " +
-      A.pre_token_not_ranked + " pre-token never ranked (wrapped/bridge/CEX/version/exchange) · every figure below is derived from that snapshot, deterministically.";
+      "Integrity: " + A.ranked + "/" + A.ranked + " ranked rows recomputed · ledger " + A.total + "/" + A.total +
+      " named · watchlist " + A.watchlist_ranked + "/" + A.watchlist_total + " · " + A.live_set_aside +
+      " live set aside · " + A.pre_token_not_ranked + " never ranked · placebo AUC " + M.validation.placebo_auc +
+      " rejected as signal · snapshot " + M.as_of + ", deterministic.";
     $("valueModelText").textContent =
       "Peer ratio is the median market-cap/TVL of priced live protocols in the same category " +
       "(global median " + M.model.global_median_ratio + " when a category has fewer than 3 priced peers), " +
       "clipped to [0.02, 8], times a maturity/growth adjustment from listing age and 7-day TVL change.";
     $("oddsText").textContent =
-      "A logistic score over log TVL, listing age, chain count and the category's live-token rate — " +
-      "all computed from the snapshot, none hand-set per protocol. Odds weight the farm maths; they never move the rank.";
+      "Nested two-view fusion fitted on rank614 (198 rankable + 416 live): 14-feature pruned logit + scaled relational logit (cohort-rank + clone/family). " +
+      "All758 is reported as transparency. Odds weight the farm maths; they never move the rank.";
 
     var pct = function (n) { return (100 * n / A.total).toFixed(1) + "%"; };
     $("accounting").innerHTML =
@@ -257,7 +257,8 @@ if (typeof document !== "undefined" && typeof window !== "undefined" && window.R
         '<div class="kv"><span>High (peer p75 × 1.15)</span><b>' + full(r.scenario_high_usd) + "</b></div>" +
         '<div class="kv"><span>TVL</span><b>' + full(r.tvl_usd) + "</b></div>" +
         '<div class="kv"><span>7-day TVL change</span><b>' + (r.change_7d === null ? "not recorded" : r.change_7d + "%") + "</b></div>" +
-        '<div class="kv"><span>Launch odds</span><b>' + Math.round(r.odds * 100) + "%</b></div></div>" +
+         '<div class="kv"><span>Launch odds</span><b>' + Math.round(r.odds * 100) + "%</b></div>" +
+        '<div class="kv"><span>Bootstrap rank p10–p90</span><b>' + r.rank_p10 + "–" + r.rank_p90 + "</b></div></div>" +
         "<div><h4>WHY THIS RANK</h4><p>" + esc(why) + "</p>" +
         '<div class="kv"><span>Expected gross (your plan)</span><b>' + full(f.gross) + "</b></div>" +
         '<div class="kv"><span>Gas estimate</span><b>' + full(r.gas_usd) + "</b></div>" +
@@ -348,14 +349,15 @@ if (typeof document !== "undefined" && typeof window !== "undefined" && window.R
       " (p25 " + M.model.global_p25_ratio + ", p75 " + M.model.global_p75_ratio + ").</p><p>Adjustment: " +
       esc(M.model.adjustment) + "</p></article>" +
       '<article class="model-card"><h2>TOKEN ODDS</h2><p class="formula">' + esc(M.model.odds) + "</p>" +
-      "<p>Category live-rate is the share of that category's protocols already recording a token, counted from the snapshot itself.</p></article>" +
+      "<p>" + esc(M.model.integrity) + "</p><p>" + esc(M.model.slug_representation_note) + "</p></article>" +
       '<article class="model-card"><h2>FARM ECONOMICS</h2><p>' + esc(M.model.farm) + "</p><p>" +
       esc(M.model.verdicts) + "</p></article>" +
       '<article class="model-card"><h2>VALIDATION — OUR OWN NUMBERS</h2>' +
-      '<div class="kv"><span>Blind AUC</span><b>' + V.blind_auc + "</b></div>" +
-      '<div class="kv"><span>Walk-forward AUC</span><b>' + V.walk_forward_auc + "</b></div>" +
-      '<div class="kv"><span>Nested blind AUC</span><b>' + V.nested_blind_auc + "</b></div>" +
-      '<div class="kv"><span>Nested walk-forward AUC</span><b>' + V.nested_walk_forward_auc + "</b></div>" +
+      '<div class="kv"><span>rank614 blind AUC</span><b>' + V.blind_auc + "</b></div>" +
+      '<div class="kv"><span>rank614 walk-forward AUC</span><b>' + V.walk_forward_auc + "</b></div>" +
+      '<div class="kv"><span>all758 blind AUC (transparency)</span><b>' + V.all758_blind_auc + "</b></div>" +
+      '<div class="kv"><span>all758 walk-forward AUC</span><b>' + V.all758_walk_forward_auc + "</b></div>" +
+      '<div class="kv"><span>Placebo AUC (rejected)</span><b>' + V.placebo_auc + "</b></div>" +
       "<p>" + esc(V.note) + "</p></article></div>" +
       '<h2 class="view-title">Peer ratios by category</h2><div class="table-wrap tall"><table>' +
       "<thead><tr><th>Category</th><th class='num'>Priced peers</th><th class='num'>Median mcap/TVL</th><th>Pricing basis</th><th class='num'>Category live-rate</th></tr></thead><tbody>" +

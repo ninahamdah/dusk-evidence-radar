@@ -607,18 +607,23 @@ def evidence_hero(d, y, height=248):
           TEAL, size=16)
     d.text((x0 + 24, y + 38), "\u00d72.08\u2013\u00d72.81", font=font(64, True), fill=INK)
     d.text((x0 + 24, y + 116),
-           "F1 2.40\u00d7 \u00b7 pooled/F3 2.47\u00d7 \u2014 pooled is not proof alone",
+           "F1 2.40\u00d7 \u2014 pooled is not proof alone",
            font=font(17, True), fill=MUTED)
     # Scale 1.0-3.8: shaded band, fold markers staggered above/below.
     sx0, sx1, sy = x0 + 24, x1 - 24, y + 170
     def vx(v): return sx0 + (sx1 - sx0) * (v - 1.0) / 2.8
     d.rounded_rectangle([sx0, sy, sx1, sy + 18], radius=9, fill=LINE)
     d.rounded_rectangle([vx(2.08), sy, vx(2.81), sy + 18], radius=9, fill=TEAL)
-    # F1 (2.40) and pooled/F3 (2.47) are close, so F1 labels below the
-    # scale and pooled/F3 above it; 5-fold labels above.
+    # F1 (2.40) and pooled/F3 (2.47) are close, so F1 keeps an unlabelled
+    # tick and pooled/F3 labels above the scale; 5-fold labels above.
+    # The hero-sub line no longer repeats "pooled/F3 2.47x": the token
+    # appeared in both the sub-line and the marker label directly below
+    # it, reading as a doubled label (Yuko lock seq 10086/10088). The
+    # pooled value is carried by the marker label + stress note instead.
+    # Marker labels sit 28px above the scale.
     for v, text, fg, anchor, dx, dy in [
-            (2.47, "pooled/F3 2.47\u00d7", INK, "ma", 0, -36),
-            (3.44, "5-fold 3.44\u00d7", ROSE, "ma", 0, -36)]:
+            (2.47, "pooled/F3 2.47\u00d7", INK, "ma", 0, -28),
+            (3.44, "5-fold 3.44\u00d7", ROSE, "ma", 0, -28)]:
         mx = vx(v)
         d.line([mx, sy - 8, mx, sy + 26], fill=fg, width=4)
         d.text((mx + dx, sy + dy), text, font=font(16, True), fill=fg,
@@ -651,7 +656,9 @@ def evidence_hero(d, y, height=248):
            fill=ROSE)
     bx = ox(VAL["blind_auc"])
     d.ellipse([bx - 7, sy + 2, bx + 7, sy + 16], fill=ORANGE, outline=PAPER, width=2)
-    d.text((bx, sy - 36), f'blind {VAL["blind_auc"]:.4f}', font=font(16, True),
+    # Same 28px offset as the VALUE markers: at 36px the label top
+    # touched the hero-sub line above the scale.
+    d.text((bx, sy - 28), f'blind {VAL["blind_auc"]:.4f}', font=font(16, True),
            fill=ORANGE, anchor="ma")
     d.text((sx0, sy + 26), "0.50", font=font(14, True), fill=MUTED)
     d.text((sx1, sy + 26), "0.90", font=font(14, True), fill=MUTED, anchor="ra")

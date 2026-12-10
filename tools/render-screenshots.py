@@ -183,11 +183,11 @@ def evidence_row(d, y):
     # Formula
     card(d, [x, y, x + widths[0], y + 78])
     label(d, x + 16, y + 10, "FORMULA")
-    formula = "gross = TVL × fitted size-curve ratio (age, growth, category)"
+    formula = "gross = TVL × Huber size-curve ratio (age, category)"
     d.text((x + 16, y + 30), formula, font=fit(d, formula, widths[0] - 32, 15, True),
            fill=INK)
     d.text((x + 16, y + 54),
-           "Ridge fit on priced live peers; implied (rank key) = gross × odds.",
+           "Huber fit, no growth; implied (rank key) = gross × odds.",
            font=font(12), fill=MUTED)
     x += widths[0] + 10
     # Accounting, as a segmented bar that sums to the whole snapshot.
@@ -271,7 +271,7 @@ def integrity_strip(d, y):
     text = (f'Integrity: {ACCT["ranked"]}/{ACCT["ranked"]} ranked rows recomputed · '
             f'ledger {ACCT["total"]}/{ACCT["total"]} named · watchlist '
             f'{ACCT["watchlist_ranked"]}/{ACCT["watchlist_total"]} · placebo AUC '
-            f'{VAL["placebo_auc"]:.4f} rejected · ~96 variants tried on '
+            f'{VAL["placebo_auc"]:.4f} rejected · ~180+ variants tried on '
             f'locked splits, no untouched holdout · snapshot '
             f'{META["as_of"]}, deterministic \u00b7 pool EV {money(sum(r["ev_value_usd"] for r in ROWS))} over {ACCT["ranked"]} rows.')
     d.text((M + 16, y + 6), text, font=fit(d, text, RIGHT - M - 32, 13),
@@ -505,7 +505,7 @@ def farm_reading_row(d, y, height=106):
     sens = (f'Shortlist = best net/hour of '
             f'{COUNTS["Farm now"] + COUNTS["Marginal"]} actionable. Fragile: '
             f'farmer base 10% of TVL, drop-share 2.5%, or eligibility 25% '
-            f'each collapse counts to 3/4/191.')
+            f'each collapse counts to 6/7/185.')
     d.text((M + 16, ry + 2), sens, font=fit(d, sens, farm_w - 32, 12),
            fill=ORANGE)
     # Board reading: how to read a row across, gross to verdict.
@@ -596,20 +596,21 @@ def campaign_evidence_row(d, y, height=150):
         ("+ name-token fusion", "0.8649 / 0.7722", False),
         ("v1.7 cohort model dropped", "0.8550 / 0.7869", False),
         ("v1.8 shrink 16, logit average", "0.8551 / 0.7895", False),
-        ("v1.9 + recalibration \u2014 FINAL", "0.8548 / 0.7909", True),
-        ("lambda 2 \u2014 rejected, floor pile-up", "0.8505 / 0.7955", False),
+        ("v1.9 + recalibration", "0.8548 / 0.7909", False),
+        ("revision4 four-model \u2014 FINAL", "0.8603 / 0.7952", True),
+        ("lambda 2 \u2014 rejected, floor pile-up", "0.8576 / 0.8027", False),
     ]
-    ry = y + 34
+    ry = y + 32
     for caption, value, final in variants:
         d.text((x + 16, ry), caption,
                font=fit(d, caption, var_w - 185, 14, final),
                fill=ORANGE if final else MUTED)
         d.text((RIGHT - 16, ry), value, font=font(14, True),
                fill=ORANGE if final else INK, anchor="ra")
-        ry += 16
+        ry += 15
     d.text((x + 16, ry + 2),
-           "~96 variants on locked splits; no untouched holdout.",
-           font=fit(d, "~96 variants on locked splits; no untouched holdout.",
+           "~180+ variants on locked splits; no untouched holdout.",
+           font=fit(d, "~180+ variants on locked splits; no untouched holdout.",
                     var_w - 32, 13), fill=MUTED)
 
 
@@ -617,8 +618,8 @@ def evidence_hero(d, y, height=248):
     """Big value+odds comparison, readable at thumbnail size (Aura form).
 
     Value is shown as the top-10 walk-forward miss BAND x2.08-x2.81 with
-    pooled/F1/F3/5-fold markers on one scale -- pooled 2.51x is never the
-    lone proof. Odds WF AUC 0.7909 sits against the ~0.80 class line, with
+    pooled/F1/F3/5-fold markers on one scale -- pooled 2.47x is never the
+    lone proof. Odds WF AUC 0.7952 sits against the ~0.80 class line, with
     blind, WF Brier and all758 transparency beside it. Numbers are the
     measured validation figures; none are re-estimated here.
     """
@@ -640,19 +641,21 @@ def evidence_hero(d, y, height=248):
     def vx(v): return sx0 + (sx1 - sx0) * (v - 1.0) / 2.8
     d.rounded_rectangle([sx0, sy, sx1, sy + 18], radius=9, fill=LINE)
     d.rounded_rectangle([vx(2.08), sy, vx(2.81), sy + 18], radius=9, fill=TEAL)
-    for v, text, fg, anchor, dx in [
-            (2.51, "pooled/F3 2.51\u00d7", INK, "ra", -8),
-            (2.86, "F1 2.86\u00d7", ORANGE, "la", 8),
-            (3.45, "5-fold 3.45\u00d7", ROSE, "ma", 0)]:
+    # F1 (2.40) and pooled/F3 (2.47) are close, so F1 labels below the
+    # scale and pooled/F3 above it; 5-fold labels above.
+    for v, text, fg, anchor, dx, dy in [
+            (2.47, "pooled/F3 2.47\u00d7", INK, "ma", 0, -34),
+            (2.40, "F1 2.40\u00d7", ORANGE, "ma", 0, 24),
+            (3.44, "5-fold 3.44\u00d7", ROSE, "ma", 0, -34)]:
         mx = vx(v)
         d.line([mx, sy - 8, mx, sy + 26], fill=fg, width=4)
-        d.text((mx + dx, sy - 34), text, font=font(15, True), fill=fg,
+        d.text((mx + dx, sy + dy), text, font=font(15, True), fill=fg,
                anchor=anchor)
     for v in (1.0, 2.0, 3.0):
         d.text((vx(v), sy + 24), f"{v:.0f}\u00d7", font=font(13, True),
                fill=MUTED, anchor="ma")
     d.text((x0 + 24, y + height - 38),
-           "Pooled 2.51\u00d7 is not proof alone \u2014 folds + worse 5-fold shown.",
+           "Pooled 2.47\u00d7 is not proof alone \u2014 folds + worse 5-fold shown.",
            font=font(16, True), fill=ORANGE)
     # --- ODDS (right) ---
     x0, x1 = M + half + 10, RIGHT
@@ -676,7 +679,7 @@ def evidence_hero(d, y, height=248):
     d.rounded_rectangle([sx0, sy, ox(VAL["walk_forward_auc"]), sy + 18],
                         radius=9, fill=TEAL)
     d.line([ox(0.80), sy - 10, ox(0.80), sy + 28], fill=ROSE, width=4)
-    d.text((ox(VAL["walk_forward_auc"]) - 6, sy - 32), "WF 0.7909",
+    d.text((ox(VAL["walk_forward_auc"]) - 6, sy - 32), "WF 0.7952",
            font=font(15, True), fill=TEAL, anchor="ra")
     d.text((ox(0.80) + 8, sy + 24), "class ~0.80", font=font(14, True),
            fill=ROSE)
@@ -706,7 +709,7 @@ def summary_strip(d, y, height=58):
     line2 = (f'EV = gross \u00d7 odds (rank key) \u00b7 integrity '
              f'{ACCT["ranked"]}/{ACCT["ranked"]} recomputed, ledger '
              f'{ACCT["total"]}/{ACCT["total"]} named \u00b7 placebo AUC '
-             f'{VAL["placebo_auc"]:.4f} rejected \u00b7 ~96 variants on locked '
+             f'{VAL["placebo_auc"]:.4f} rejected \u00b7 ~180+ variants on locked '
              f'splits, no untouched holdout')
     d.text((M + 18, y + 34), line2, font=fit(d, line2, RIGHT - M - 36, 15),
            fill=MUTED)
@@ -768,11 +771,11 @@ def frame_detail():
     card(d, [x, y, x + widths[0], y + height])
     label(d, x + 18, y + 14, "SCENARIO RANGE & PRICE INPUTS", TEAL)
     rows = [("Low scenario (peer p25 × 0.85)", money(r["scenario_low_usd"])),
-            ("Base implied value", money(r["implied_value_usd"])),
+            ("Base gross implied value", money(r["gross_implied_value_usd"])),
             ("High scenario (peer p75 × 1.15)", money(r["scenario_high_usd"])),
             ("TVL at snapshot", money(r["tvl_usd"])),
             ("7-day TVL change", f'{r["change_7d"]:+.2f}%'),
-            ("Peer ratio", f'{r["peer_ratio"]} ({r["peer_source"]}, {r["peer_n"]} peers)'),
+            ("Peer ratio (Huber, no growth)", f'{r["peer_ratio"]} \u00b7 {r["peer_n"]} peers'),
             ("Maturity / growth adjustment", f'×{r["adjustment"]}'),
             ("Launch odds", f'{r["odds"] * 100:.1f}%'),
             ("Category live-token rate", f'{r["cat_live_rate"] * 100:.1f}%')]
@@ -782,7 +785,7 @@ def frame_detail():
         d.text((x + widths[0] - 18, ry), value, font=font(14, True), fill=INK, anchor="ra")
         d.line([x + 18, ry + 22, x + widths[0] - 18, ry + 22], fill=LINE)
         ry += 34
-    lo, base, hi = r["scenario_low_usd"], r["implied_value_usd"], r["scenario_high_usd"]
+    lo, base, hi = r["scenario_low_usd"], r["gross_implied_value_usd"], r["scenario_high_usd"]
     ry += 14
     d.text((x + 18, ry), "Where the base case sits in its range",
            font=font(12, True), fill=MUTED)
@@ -800,8 +803,8 @@ def frame_detail():
     label(d, x + 18, y + 14, "WHY THIS RANK — AND WHY THE VERDICT DIFFERS")
     below = ROWS[r["rank"]]
     why = (f'Rank is by EV: {money(r["tvl_usd"])} of TVL priced at a '
-           f'peer ratio of {r["peer_ratio"]} with a ×{r["adjustment"]} adjustment '
-           f'gives {money(r["implied_value_usd"])} gross, and at '
+           f'Huber peer ratio of {r["peer_ratio"]} '
+           f'gives {money(r["gross_implied_value_usd"])} gross, and at '
            f'{r["odds"] * 100:.1f}% odds that is {money(r["ev_value_usd"])} EV, '
            f'ahead of {below["name"]} at {money(below["ev_value_usd"])} EV. '
            "The verdict prices your share of that EV against gas, T-bill "
@@ -865,7 +868,7 @@ def frame_detail():
 
 
 def frame_filtered():
-    img, d = canvas(1040)
+    img, d = canvas(1360)
     header(d)
     kpi_row(d)
     tabs_row(d, 178)
@@ -874,9 +877,10 @@ def frame_filtered():
     filtered.sort(key=lambda r: -farm(r)[0])
     pager(d, 282,
           f'Filtered board — Verdict: Marginal · sorted by net/hour · '
-          f'showing 1–{min(20,len(filtered))} of {len(filtered)} · 20 per page', 1, 1)
-    table(d, filtered[:20], 316, row_h=42)
-    three_panels(d, 740, [
+          f'showing 1–{min(20,len(filtered))} of {len(filtered)} · 20 per page',
+          1, (len(filtered) + 19) // 20)
+    table(d, filtered[:20], 316, row_h=37)
+    three_panels(d, 1104, [
         ("FILTER LOGIC", TEAL, text_panel(
             "Chips, search, category, chain, tier and sort combine; any change "
             f"returns to page 1. Here the Marginal chip leaves {len(filtered)} protocols, "
@@ -890,8 +894,8 @@ def frame_filtered():
             "the full filtered set with gross, odds, ranges and verdict, not "
             "just the rows on this page.")),
     ])
-    evidence_row(d, 870)
-    d.text((M, 970),
+    evidence_row(d, 1238)
+    d.text((M, 1332),
            f'Verdict counts at the default plan: Farm now {COUNTS["Farm now"]} · '
            f'Marginal {COUNTS["Marginal"]} · Skip {COUNTS["Skip"]} of {ACCT["ranked"]} ranked.',
            font=font(12, True), fill=MUTED)

@@ -86,10 +86,10 @@ check("live priced comps present with ratios",
   data.comps.length > 100 && data.comps.every((c) => c.ratio > 0), `${data.comps.length} comps`);
 check("validation numbers are ours (rank614 gate + all758 transparency)",
   board.meta.validation.gate_universe === "rank614" &&
-  board.meta.validation.blind_auc === 0.8548 && board.meta.validation.walk_forward_auc === 0.7909 &&
-  board.meta.validation.walk_forward_brier === 0.1959 && board.meta.validation.wf_value_miss === 2.5112 &&
-  board.meta.validation.all758_blind_auc === 0.7900 && board.meta.validation.all758_walk_forward_auc === 0.7589 &&
-  board.meta.validation.placebo_auc === 0.522);
+  board.meta.validation.blind_auc === 0.8603 && board.meta.validation.walk_forward_auc === 0.7952 &&
+  board.meta.validation.walk_forward_brier === 0.2013 && board.meta.validation.wf_value_miss === 2.4688 &&
+  board.meta.validation.all758_blind_auc === 0.7956 && board.meta.validation.all758_walk_forward_auc === 0.7605 &&
+  board.meta.validation.placebo_auc === 0.5217);
 check("farm plan 8-10 costed steps", rows.every((r) => r.farm_steps.length >= 8 && r.farm_steps.length <= 10));
 check("bootstrap rank ranges present", rows.every((r) => r.rank_p10 >= 1 && r.rank_p90 >= r.rank_p10 && r.rank_p90 <= 198 && r.bootstrap_replicates === 200));
 check("integrity + slug representation notes in meta",

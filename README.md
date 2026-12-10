@@ -36,8 +36,8 @@ concrete weekly farm plan with live economics.
   walk-forward AUC 0.7952 (still under the ~0.80 class) with WF Brier
   0.2013 after train-only intercept recalibration — Brier worse than the
   previous two-model ensemble; all758 transparency 0.7956 / 0.7605.
-  Selected from about 180+ variants on the same locked splits; no
-  untouched holdout.
+  Selected from about 180+ variants on the same locked splits; a fresh-
+  partition holdout check followed in revision5 (see VALIDATION.md).
 - Lets the reader set capital, a plan cap, drop-share, eligibility and horizon
   (defaults re-based: $10,000 / $10,000 / 12 weeks, less 4.0%/yr T-bill carry
   on deployed capital); every net-per-hour figure and Farm now / Marginal /

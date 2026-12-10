@@ -73,7 +73,8 @@ Launch odds are a logit-averaged four-model ensemble (revision4):
   evaluated on the same locked splits. A clone-similarity variant that
   appeared to reach WF 0.79 was rejected: its training features contained
   a self-match encoding the label; with self excluded it measured WF
-  0.7638-0.7711 and was not used. There is no untouched holdout; treat the
+  0.7638-0.7711 and was not used. At selection time there was no untouched
+  holdout (a fresh-partition check followed in revision5, below); treat the
   gain (0.8573/0.7502 to 0.8649/0.7722 to 0.8550/0.7869 to 0.8551/0.7895 to
   0.8548/0.7909 for the two-model ensemble, then 0.8603/0.7952 for this
   four-model revision) as selection-biased until fresh data. Honest costs:
@@ -190,7 +191,7 @@ value-miss band x2.08-x2.81 with fold markers (pooled is not proof alone),
 and WF AUC against the ~0.80 class line — above the 20-per-page board
 with separate STATUS, VERDICT and FARM NET columns. A further ~50 odds
 and ~34 value variants were tried on the same locked splits (selection
-bias grows; no untouched holdout): none reached WF ~0.80 and none
+bias grows; no untouched holdout at that time): none reached WF ~0.80 and none
 improved blind+WF+Brier+value together.
 
 Revision 4 (2026-12-11, team direction): the four-model logit average
@@ -203,3 +204,30 @@ random-5-fold median worsened 3.7284x -> 3.8236x at n=51. Pool EV over
 the 198 ranked rows is $130,634,535; verdict counts at defaults are
 14 Farm now / 27 Marginal / 157 Skip, collapsing to 6/7/185 under each
 sensitivity shock. Tests 71/71.
+
+Revision 5 (2026-12-11, Yua revision4 list): one pre-declared candidate was
+tested for a new feature source — a 9-feature relational/distribution block
+(category/chain TVL share, category crowding, HHI, early-mover percentile,
+chain rarity, category median age and total TVL, isolation; label-free,
+train-only, leave-self-out, no mcap/symbol/gecko) attached to all four
+submodels. It was evaluated once, with no screening or tuning after seeing
+results, on the official protocol plus two fresh partitions never used for
+selection before: 10 stratified 75/25 hash splits of rank614 and a temporal
+cut (train listed_at <= 2024-06-30, test from 2024-07-11, 10-day embargo).
+The shipped four-model scored fresh-hash AUC 0.8959 and fresh-temporal
+0.8370. The candidate won the random partitions (official blind
+0.8603 -> 0.8645, fresh hash 0.8959 -> 0.9016) but lost every temporal one
+(official WF 0.7952 -> 0.7872, fresh temporal 0.8370 -> 0.7860), so it was
+rejected and the shipped model is unchanged. Caveat: the fresh partitions
+reuse rows from earlier splits, so they are fresh partitions, not external
+data; a truly external holdout needs a snapshot from another date. The
+snapshot carries only 10 fields per protocol and every safe field is already
+used (mcap is leakage, symbol/gecko define the label, watchlist is curation).
+Visual: cover decluttered (64px hero numbers, one sub-line per card, counts
+at 24px in the strip, single-line table rows without slug/sub-lines/micro-
+bars, no cover text under 13px, board still 20 per page with Previous/Next
+above and below). Farm selectivity is now shown in tiers at the default
+$10k / 12-week plan: 14 Farm now, 8 strong (>= $50/h), 6 survive a halved
+drop-share, stress gross /2.47 -> 4 and /3.44 -> 2, near-miss $15-25/h band
+of 10, and 0 of 40 watchlist names clears $25/h (best Hive Protocol
+$13.23/h). Thresholds $25/$0 are unchanged; counts are plan-specific.

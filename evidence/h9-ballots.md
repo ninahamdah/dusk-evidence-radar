@@ -653,3 +653,47 @@ floor; lambda 8 0.8569/0.7843; clone-similarity leak corrected to
 0.7638-0.7711; best feasible of 30+ variants 0.7918). Model not
 swapped. Reported openly; no submit before written LOLOS from Yua +
 owner gas + quota/can_submit check.
+
+## Revision after verdict TOLAK 49/100 (2026-12-10, gas nina seq 9861 blocker)
+
+Candidate: recalibrated odds (WF AUC 0.7909, WF Brier 0.1959), fitted
+size-curve value (WF value miss 2.5112x median symmetric, n=51; 5-fold
+3.4531x), implied_value_usd = EV (sorted_by_value), name unified to
+Dusk Evidence Radar, frame 1 1440x1440 board 20/page Previous/Next,
+pool EV $77.5M printed, farm counts 7/9/182, tests 71/71.
+Same method: 10 independent judges, candidate cover + facts vs recorded
+Lead pattern (Set A) and top 1-3 pattern (Set B), 10 criteria in the
+order at the top of this file. All 20 ballots counted.
+
+Set A vs Lead:
+R01 [0.5,0.5,0,0,0.5,1,0.5,1,0.5,0.5] = 5.0
+R02 [0.5,0.5,0,0,0.5,1,0.5,1,0.5,0.5] = 5.0
+R03 [0.5,0.5,0,0,0.5,1,0.5,1,0.5,0.5] = 5.0
+R04 [0.5,0.5,0,0,0.5,1,0.5,1,0.5,0.5] = 5.0
+R05 [0.5,0.5,0,0,0.5,0.5,0.5,1,0.5,0.5] = 4.5
+R06 [0.5,0.5,0,0,0.5,1,0.5,1,0.5,0.5] = 5.0
+R07 [0.5,0.5,0.5,0,0.5,1,0.5,1,0.5,0.5] = 5.5
+R08 [0.5,0.5,0,0,0.5,1,1,1,0.5,0.5] = 5.5
+R09 [0.5,0.5,0,0,0.5,0.5,1,1,0.5,0.5] = 5.0
+R10 [0.5,0.5,0.5,0,0.5,1,0.5,1,0.5,0.5] = 5.5
+Average A = 51.5 / 10 = 5.15/10 — BELOW gate 7.0.
+
+Set B vs top 1-3:
+R01 [0,0.5,0,0.5,0.5,0.5,0.5,1,0,0.5] = 4.0
+R02 [0,0.5,0,0.5,0,0.5,0.5,1,0,0.5] = 3.5
+R03 [0.5,0.5,0,0.5,0,0.5,0.5,0.5,0,0.5] = 3.5
+R04 [0.5,0.5,0,0.5,0,1,0.5,1,0,0.5] = 4.5
+R05 [0.5,0.5,0,0.5,0,0.5,0.5,0.5,0,0.5] = 3.5
+R06 [0,0.5,0,0.5,0,0.5,0.5,0.5,0,0.5] = 3.5
+R07 [0.5,0.5,0,0.5,0.5,1,0.5,1,0,0.5] = 5.0
+R08 [0,0.5,0,0.5,0,0.5,0.5,1,0,0.5] = 3.5
+R09 [0.5,0.5,0,0.5,0.5,1,0.5,1,0,0.5] = 5.0
+R10 [0.5,0.5,0,0.5,0,0.5,0.5,0.5,0,0.5] = 3.5
+Average B = 39.5 / 10 = 3.95/10 — BELOW gate 7.0.
+
+Verdict: H9 gate NOT met in either set in this panel (5.15 / 3.95),
+lower than the bright-hybrid panel (8.25 / 5.20) despite better printed
+Brier/value-miss numbers; judge panels vary and opponent profiles here
+carried the stronger Aura top-10 numbers. Value evidence scored 0 in
+Set A and 0.5 in Set B, odds 0.05/0.00, visual 0.5/0.0. Reported
+honestly for team revision; not LOLOS, do not submit.

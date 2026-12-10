@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Dusk Signal Radar — pre-token protocols worth farming</title>
+<title>Dusk Evidence Radar — pre-token protocols worth farming</title>
 <link rel="stylesheet" href="app.css">
 </head>
 <body>
@@ -12,7 +12,7 @@
     <div class="brand">
       <div class="sigil" aria-hidden="true"><span></span></div>
       <div>
-        <h1>Dusk Signal Radar</h1>
+        <h1>Dusk Evidence Radar</h1>
         <p class="tagline">Which protocols that record no token yet are worth farming, what a launch could be worth, and exactly what to do each week.</p>
       </div>
     </div>
@@ -22,7 +22,7 @@
 
 <div class="page">
   <div class="formula-strip" aria-label="How the figures are built">
-    <span><strong>Gross implied</strong> = TVL × peer mcap/TVL × adjustment</span>
+    <span><strong>Gross implied</strong> = TVL × fitted size-curve ratio (age, growth, category)</span>
     <span><strong>Expected (EV, the ranking key)</strong> = gross implied × token odds</span>
     <span><strong>Farm net</strong> = your drop share, less gas and T-bill carry, per hour farmed</span>
   </div>
@@ -34,11 +34,11 @@
   <div class="panels panels-top dossier">
     <article class="panel claim-panel">
       <h2>THE CLAIM</h2>
-      <p>198 pre-token protocols ranked by EV (gross implied × launch odds), odds from an logit-averaged name-token + category-chain ensemble. Held-out rank614 blind <strong>0.8548</strong>, walk-forward <strong>0.7912</strong> — up from 0.8573 / 0.7502 after the H9 duel failure.</p>
+      <p>198 pre-token protocols ranked by EV (gross implied × launch odds), odds from an logit-averaged name-token + category-chain ensemble. Held-out rank614 blind <strong>0.8548</strong>, walk-forward AUC <strong>0.7909</strong>, WF Brier <strong>0.1959</strong>, WF value miss <strong>2.51×</strong> (n=51).</p>
     </article>
     <article class="panel counter-panel">
       <h2>COUNTER-EVIDENCE</h2>
-      <p>All758 transparency is weaker (0.7900 / 0.7565), walk-forward Brier is poor (0.2547), and the ensemble was selected on the same locked splits — no untouched holdout. Farm verdicts assume 5% drop-share, 50% eligibility and passive capital; move the sliders and watch them fall.</p>
+      <p>All758 transparency is weaker (0.7900 / 0.7589), 5-fold value miss is 3.45× (worse than walk-forward), and the ensemble was selected on the same locked splits — no untouched holdout. Farm verdicts assume 5% drop-share, 50% eligibility and passive capital; move the sliders and watch them fall.</p>
     </article>
   </div>
 
@@ -71,32 +71,32 @@
       <h2>EV ≠ FARM-WORTHY</h2>
       <p>Top EV can still be <strong>Skip</strong>: EV ranks the whole launch prize, but your farm share is diluted by the active-farmer base (5% of TVL), then charged gas and T-bill carry. A giant TVL can mean a giant EV and a negative net per hour for a $10,000 plan.</p>
       <div id="evFarmList"></div>
-      <p class="fine">Gate v1.6.1: Farm now ≥ $25/h, Marginal ≥ $0/h, else Skip. At defaults the verdicts split 10 Farm now / 9 Marginal / 179 Skip; doubling the active-farmer base to 10% of TVL gives 3/7/188; halving drop-share to 2.5% or eligibility to 25% also gives 3/7/188 — the Farm now list is assumption-fragile and the sliders show it. Sensitivity counts are reported in VALIDATION.md and the dossier; move the farm sliders and this list recomputes.</p>
+      <p class="fine">Gate v1.6.1: Farm now ≥ $25/h, Marginal ≥ $0/h, else Skip. At defaults the verdicts split 7 Farm now / 9 Marginal / 182 Skip; doubling the active-farmer base to 10% of TVL gives 3/4/191; halving drop-share to 2.5% or eligibility to 25% also gives 3/4/191 — the Farm now list is assumption-fragile and the sliders show it. Sensitivity counts are reported in VALIDATION.md and the dossier; move the farm sliders and this list recomputes.</p>
     </article>
     <article class="panel range-panel">
       <h2>RANGE, DRAWN</h2>
       <p>Every P25–P75 cell and rank range on the board carries a bar: value bars are log-scaled, rank bars run 1–198. Wide bar = wide uncertainty, not a bigger promise.</p>
       <div id="rangeCover"></div>
-      <p class="fine">P25–P75 comes from peer-ratio quartiles; rank p10–p90 from 200 bootstrap resamples with odds held fixed.</p>
+      <p class="fine">P25–P75 comes from value-fit residual quartiles; rank p10–p90 from 200 bootstrap refits with odds held fixed.</p>
     </article>
   </div>
 
   <div class="panels panels-campaign">
     <article class="panel campaign-panel">
       <h2>FARM CAMPAIGN — YOUR WEEK, YOUR EXIT</h2>
-      <p>Operator clock: 0.75 h setup + a 15-minute check × 12 weeks = 3.75 h per protocol; capital stays passive between checks. Pool share of the farmer base (your $10,000 vs 5% of TVL): Manta CeDeFi 0.748% · MetalX Swap 2.705% · Solv Strategies 0.352%.</p>
+      <p>Operator clock: 0.75 h setup + a 15-minute check × 12 weeks = 3.75 h per protocol; capital stays passive between checks. Pool share of the farmer base (your $10,000 vs 5% of TVL) is shown per row in the farm panel shortlist; top net/hour rows recompute live.</p>
       <p>Weekly cadence: one small genuine action plus a terms check, claim any points; upkeep is charged before the verdict — gas $6 + T-bill carry $92.31 over 12 weeks.</p>
       <p class="fine">Exit rule: unwind if net/hour &lt; $0, TVL falls 30% from the snapshot, or withdrawals pause; re-enter only on a fresh reading.</p>
     </article>
     <article class="panel evidence-panel">
       <h2>ODDS + VALUE — HELD-OUT, MEASURED</h2>
       <p>Blind AUC rank614 (60/40 × 10): <strong>0.8548</strong><br>
-      Walk-forward AUC, embargoed: <strong>0.7912</strong><br>
-      Placebo, permuted labels: <strong>0.5220 rejected</strong><br>
-      Miss — WF Brier (poor calibration): <strong>0.2547</strong><br>
-      Value: gross = TVL × peer ratio × adjustment, clip <strong>0.02–8</strong><br>
-      Priced peers 128 · median 0.2138, adjustment <strong>×0.70–1.35</strong></p>
-      <p class="fine">All758 transparency: blind 0.7900 / walk-forward 0.7565. The ensemble was selected on the same locked splits — no untouched holdout.</p>
+      Walk-forward AUC, embargoed: <strong>0.7909</strong><br>
+      WF Brier after train-only recalibration: <strong>0.1959</strong> (was 0.2547)<br>
+      WF value miss, median symmetric: <strong>2.51×</strong> (n=51 priced live)<br>
+      5-fold value miss: <strong>3.45×</strong> · old median price WF miss 5.26×<br>
+      Placebo, permuted labels: <strong>0.5220 rejected</strong></p>
+      <p class="fine">All758 transparency: blind 0.7900 / walk-forward 0.7589. The ensemble was selected on the same locked splits — no untouched holdout.</p>
     </article>
     <article class="panel variants-panel">
       <h2>VARIANTS TRIED — BLIND / WF AUC</h2>
@@ -104,7 +104,7 @@
       + name-token fusion: <strong>0.8649 / 0.7722</strong><br>
       v1.7 cohort model dropped: <strong>0.8550 / 0.7869</strong><br>
       v1.8 shrink 16, logit average: <strong>0.8551 / 0.7895</strong><br>
-      v1.9 lambda 4.5 — FINAL: <strong>0.8548 / 0.7912</strong><br>
+      v1.9 lambda 4.5 + recalibration — FINAL: <strong>0.8548 / 0.7909</strong>, Brier 0.1959<br>
       lambda 2 — rejected, floor pile-up: <strong>0.8505 / 0.7955</strong></p>
       <p class="fine">~96 variants on locked splits; no untouched holdout.</p>
     </article>
@@ -113,7 +113,7 @@
   <div class="panels panels-three">
     <article class="panel">
       <h2>VALUE MODEL</h2>
-      <p class="formula">implied = TVL × peer mcap/TVL × adjustment</p>
+      <p class="formula">gross = TVL × fitted size-curve ratio; implied (rank key) = gross × odds</p>
       <p class="fine" id="valueModelText"></p>
     </article>
     <article class="panel">
@@ -123,8 +123,8 @@
     </article>
     <article class="panel">
       <h2>RANGE HONESTY</h2>
-      <p>An implied value is a scenario, not a promise. Each row shows a P25–P75 range from the peer quartiles and a bootstrap rank range; the detail view widens that to a low–high scenario.</p>
-      <p class="fine">Our measured rank614 blind AUC is <strong>0.8548</strong> (walk-forward 0.7912); all758 transparency blind is 0.7900 (walk-forward 0.7565).</p>
+      <p>An implied value is a scenario, not a promise. Each row shows a residual P25–P75 range from the value fit and a bootstrap rank range (value model refit per resample); the detail view widens that to a low–high scenario.</p>
+      <p class="fine">Our measured rank614 blind AUC is <strong>0.8548</strong> (walk-forward 0.7909, Brier 0.1959); all758 transparency blind is 0.7900 (walk-forward 0.7589).</p>
     </article>
   </div>
 
@@ -204,7 +204,7 @@
   </main>
 
   <footer>
-    <p>Dusk Signal Radar reads one frozen snapshot and derives everything on this page from it — no hand-kept list of names. A protocol here <em>records</em> no token in that snapshot; that is not proof none exists. Farming can lose money; size positions you can afford to lose.</p>
+    <p>Dusk Evidence Radar reads one frozen snapshot and derives everything on this page from it — no hand-kept list of names. A protocol here <em>records</em> no token in that snapshot; that is not proof none exists. Farming can lose money; size positions you can afford to lose.</p>
   </footer>
 </div>
 <script src="../data.js"></script>

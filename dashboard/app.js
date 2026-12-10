@@ -1,5 +1,5 @@
 "use strict";
-/* Dusk Signal Radar dashboard logic. The pure functions at the top are also
+/* Dusk Evidence Radar dashboard logic. The pure functions at the top are also
    imported by tools/test-features.mjs under Node; DOM code only runs in a
    browser, guarded at the bottom. */
 
@@ -23,7 +23,7 @@ function tierOf(rank) {
 function computeFarm(row, state) {
   var deployed = Math.min(state.capital, state.planCap);
   var share = deployed / (deployed + 0.05 * row.tvl_usd);
-  var gross = row.implied_value_usd * (state.dropShare / 100) * ((state.eligibility == null ? 50 : state.eligibility) / 100) * row.odds * share;
+  var gross = (row.gross_implied_value_usd || row.implied_value_usd) * (state.dropShare / 100) * ((state.eligibility == null ? 50 : state.eligibility) / 100) * row.odds * share;
   var carry = deployed * 0.04 * state.horizon / 52;
   var net = gross - row.gas_usd - carry;
   var hours = row.setup_hours + state.horizon * Math.min(row.hours_per_week, 0.25);
@@ -64,7 +64,7 @@ function filterRows(rows, state) {
 function sortRows(rows, state) {
   var key = {
     ev: function (r) { return r.ev_value_usd; },
-    implied: function (r) { return r.implied_value_usd; },
+    implied: function (r) { return r.gross_implied_value_usd || r.implied_value_usd; },
     tvl: function (r) { return r.tvl_usd; },
     odds: function (r) { return r.odds; },
     netHour: function (r) { return computeFarm(r, state).netHour; }
@@ -98,12 +98,12 @@ function csvEscape(v) {
 }
 function toCSV(rows, state) {
   var head = ["rank", "slug", "name", "status", "category", "chains", "tvl_usd",
-    "implied_value_usd", "odds", "ev_value_usd", "net_per_hour", "verdict"];
+    "gross_implied_value_usd", "implied_value_usd", "odds", "ev_value_usd", "net_per_hour", "verdict"];
   var lines = [head.join(",")];
   rows.forEach(function (r) {
     var f = computeFarm(r, state);
     lines.push([r.rank, r.slug, r.name, r.status, r.category, r.chains.join(";"),
-      r.tvl_usd, r.implied_value_usd, r.odds, r.ev_value_usd, f.netHour.toFixed(2), f.verdict]
+      r.tvl_usd, r.gross_implied_value_usd, r.implied_value_usd, r.odds, r.ev_value_usd, f.netHour.toFixed(2), f.verdict]
       .map(csvEscape).join(","));
   });
   return lines.join("\n") + "\n";
@@ -113,7 +113,7 @@ function toJSON(rows, state) {
     var f = computeFarm(r, state);
     return {
       rank: r.rank, slug: r.slug, name: r.name, status: r.status, category: r.category,
-      chains: r.chains, tvl_usd: r.tvl_usd, implied_value_usd: r.implied_value_usd,
+      chains: r.chains, tvl_usd: r.tvl_usd, gross_implied_value_usd: r.gross_implied_value_usd, implied_value_usd: r.implied_value_usd,
       odds: r.odds, ev_value_usd: r.ev_value_usd, net_per_hour: Math.round(f.netHour * 100) / 100, verdict: f.verdict,
       farm_steps: r.farm_steps
     };
@@ -168,12 +168,13 @@ if (typeof document !== "undefined" && typeof window !== "undefined" && window.R
       "<div><b>" + M.validation.all758_blind_auc.toFixed(4) + " / " + M.validation.all758_walk_forward_auc.toFixed(4) + "</b><span>all758 transparency</span></div>" +
       "<div><b>" + M.validation.placebo_auc.toFixed(4) + "</b><span>placebo · rejected</span></div>";
     $("valueModelText").textContent =
-      "Peer ratio is the median market-cap/TVL of priced live protocols in the same category " +
-      "(global median " + M.model.global_median_ratio + " when a category has fewer than 3 priced peers), " +
-      "clipped to [0.02, 8], times a maturity/growth adjustment from listing age and 7-day TVL change.";
+      "Gross implied is a ridge-fitted size curve: log10(mcap/TVL) on log10 TVL (centred, squared), listing age, " +
+      "7-day growth and shrunk category intercepts, fitted on priced live protocols. Walk-forward value miss " +
+      M.validation.wf_value_miss + "x median on " + M.validation.wf_value_miss_n + " priced-live test rows (5-fold " +
+      M.validation.five_fold_value_miss + "x). implied_value_usd deposited is the odds-weighted EV, so the ranked board is non-increasing in it.";
     $("oddsText").textContent =
       "Equal-weight ensemble on rank614: interact base (pruned + relational logits + era interactions) plus name-token rates in model B and category-by-chain rates in model C; the listing-cohort model was dropped because it hurt walk-forward. " +
-      "All758 is reported as transparency. Rank is by EV = gross implied x odds, so odds move the rank through EV.";
+      "Odds are intercept-recalibrated train-only (inner-OOF logit shift); WF Brier " + M.validation.walk_forward_brier + ". All758 is transparency. Rank is by EV = gross x odds.";
 
     var pct = function (n) { return (100 * n / A.total).toFixed(1) + "%"; };
     $("accounting").innerHTML =
@@ -220,8 +221,8 @@ if (typeof document !== "undefined" && typeof window !== "undefined" && window.R
       var r0 = D.rows[0];
       $("rangeCover").innerHTML =
         '<div class="range-label">#' + r0.rank + " " + esc(r0.name) + " P25–P75 " +
-        money(r0.scenario_low_usd) + "–" + money(r0.scenario_high_usd) + " · base " + money(r0.implied_value_usd) + "</div>" +
-        rangeBar(r0.scenario_low_usd, r0.scenario_high_usd, r0.implied_value_usd, 1e6, 5e9, true) +
+        money(r0.scenario_low_usd) + "–" + money(r0.scenario_high_usd) + " · base gross " + money(r0.gross_implied_value_usd) + "</div>" +
+        rangeBar(r0.scenario_low_usd, r0.scenario_high_usd, r0.gross_implied_value_usd, 1e6, 5e9, true) +
         '<div class="range-label">rank p10–p90 ' + r0.rank_p10 + "–" + r0.rank_p90 + " of 198</div>" +
         rangeBar(r0.rank_p10, r0.rank_p90, r0.rank, 1, 198, false);
     }
@@ -250,12 +251,12 @@ if (typeof document !== "undefined" && typeof window !== "undefined" && window.R
           esc(r.chains.join(", ")) + "</span></span></td>" +
           '<td class="cat">' + esc(r.category) + "</td>" +
           '<td class="num">' + money(r.tvl_usd) + "</td>" +
-          '<td class="num"><strong>' + money(r.implied_value_usd) + "</strong></td>" +
+          '<td class="num"><strong>' + money(r.gross_implied_value_usd) + "</strong></td>" +
           '<td class="odds-cell">' + oddsPct + '%<span class="odds-bar" aria-hidden="true"><i style="width:' +
           Math.max(0, Math.min(100, oddsPct)) + '%"></i></span></td>' +
           '<td class="num">' + money(r.ev_value_usd) + "</td>" +
           '<td class="num range-cell">' + money(r.scenario_low_usd) + "–" + money(r.scenario_high_usd) +
-          rangeBar(r.scenario_low_usd, r.scenario_high_usd, r.implied_value_usd, 1e6, 5e9, true) + "</td>" +
+          rangeBar(r.scenario_low_usd, r.scenario_high_usd, r.gross_implied_value_usd, 1e6, 5e9, true) + "</td>" +
           '<td class="num range-cell">' + r.rank_p10 + "–" + r.rank_p90 +
           rangeBar(r.rank_p10, r.rank_p90, r.rank, 1, 198, false) + "</td>" +
           '<td><span class="verdict ' + verdictClass(f.verdict) + '">' + f.verdict + "</span></td>" +
@@ -287,9 +288,8 @@ if (typeof document !== "undefined" && typeof window !== "undefined" && window.R
       var f = computeFarm(r, state);
       var above = D.rows[r.rank - 2], below = D.rows[r.rank];
       var why = "Rank " + r.rank + " of " + D.rows.length + " by EV: " + money(r.tvl_usd) +
-        " of TVL priced at a peer ratio of " + r.peer_ratio + " (" + r.peer_source +
-        " median, " + r.peer_n + " priced peers) with an adjustment of ×" + r.adjustment +
-        " gives " + full(r.implied_value_usd) + " gross implied, and at " +
+        " of TVL priced by the fitted size curve at a ratio of " + r.peer_ratio + " (" + r.peer_source +
+        ", " + r.peer_n + " priced peers in category) gives " + full(r.gross_implied_value_usd) + " gross implied, and at " +
         Math.round(r.odds * 100) + "% launch odds that is " + full(r.ev_value_usd) + " EV." +
         (above ? " The protocol above sits at " + full(above.ev_value_usd) + " EV." : " Nothing sits above it.") +
         (below ? " The next one down is " + full(below.ev_value_usd) + " EV." : "");
@@ -301,9 +301,9 @@ if (typeof document !== "undefined" && typeof window !== "undefined" && window.R
         '<p class="slug">' + esc(r.slug) + " · " + esc(r.category) + " · " + esc(r.chains.join(", ")) +
         " · listed " + (r.listed_at || "date not recorded") + " (" + r.age_days + " days before the snapshot)</p>" +
         '<div class="cols"><div><h4>SCENARIO RANGE</h4>' +
-        '<div class="kv"><span>Low (peer p25 × 0.85)</span><b>' + full(r.scenario_low_usd) + "</b></div>" +
-        '<div class="kv"><span>Base implied value</span><b>' + full(r.implied_value_usd) + "</b></div>" +
-        '<div class="kv"><span>High (peer p75 × 1.15)</span><b>' + full(r.scenario_high_usd) + "</b></div>" +
+        '<div class="kv"><span>Low (residual p25)</span><b>' + full(r.scenario_low_usd) + "</b></div>" +
+        '<div class="kv"><span>Base gross implied</span><b>' + full(r.gross_implied_value_usd) + "</b></div>" +
+        '<div class="kv"><span>High (residual p75)</span><b>' + full(r.scenario_high_usd) + "</b></div>" +
         '<div class="kv"><span>TVL</span><b>' + full(r.tvl_usd) + "</b></div>" +
         '<div class="kv"><span>7-day TVL change</span><b>' + (r.change_7d === null ? "not recorded" : r.change_7d + "%") + "</b></div>" +
          '<div class="kv"><span>Launch odds</span><b>' + Math.round(r.odds * 100) + "%</b></div>" +
@@ -366,10 +366,10 @@ if (typeof document !== "undefined" && typeof window !== "undefined" && window.R
       a.download = name; a.click(); URL.revokeObjectURL(a.href);
     }
     $("exportCsv").addEventListener("click", function () {
-      download("dusk-signal-radar.csv", toCSV(sortRows(filterRows(D.rows, state), state), state), "text/csv");
+      download("dusk-evidence-radar.csv", toCSV(sortRows(filterRows(D.rows, state), state), state), "text/csv");
     });
     $("exportJson").addEventListener("click", function () {
-      download("dusk-signal-radar.json", toJSON(sortRows(filterRows(D.rows, state), state), state), "application/json");
+      download("dusk-evidence-radar.json", toJSON(sortRows(filterRows(D.rows, state), state), state), "application/json");
     });
 
     $("ledgerLede").textContent =
@@ -385,7 +385,7 @@ if (typeof document !== "undefined" && typeof window !== "undefined" && window.R
 
     $("compsLede").textContent =
       A.priced_live_comps + " live protocols carry both a market cap and TVL in the snapshot. " +
-      "Their market-cap/TVL ratios are the raw material of the value model: a category's median ratio prices its pre-token peers.";
+      "Their market-cap/TVL ratios fit the value model's size curve and shrunk category intercepts.";
     $("compsBody").innerHTML = D.comps.map(function (r) {
       return "<tr><td><span class='pname'>" + esc(r.name) + "</span><br><span class='slug'>" + esc(r.slug) +
         "</span></td><td>" + esc(r.category) + "</td><td class='chain'>" + esc(r.chains.join(", ")) +

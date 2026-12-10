@@ -3,10 +3,10 @@
   "phase": "dev",
   "kit": "/home/hatch/workspace/makefun/token-radar/kit186/token-radar-01-kit",
   "repo": "/home/hatch/workspace/makefun/token-radar/dusk-rewrite",
-  "commit": "worktree@b2063986c548",
+  "commit": "worktree@12be5c60836d",
   "source": "worktree",
   "source_bundle": false,
-  "received_at": "2026-12-10T14:48:23.596Z",
+  "received_at": "2026-12-10T15:28:07.323Z",
   "transcripts": "/home/hatch/workspace/makefun/token-radar/dusk-rewrite/transcript-bundle.tar.gz",
   "env_file": null,
   "checks": [
@@ -23,7 +23,7 @@
       "phase": "intake",
       "title": "Competition is not taking entries",
       "status": "pass",
-      "reason": "now (2026-12-10T14:48:23.596Z) is between the opening, 2026-11-14T10:00:00.000Z, and the entry deadline, 2026-12-14T10:00:00.000Z; the site also checks the competition is open when you submit",
+      "reason": "now (2026-12-10T15:28:07.323Z) is between the opening, 2026-11-14T10:00:00.000Z, and the entry deadline, 2026-12-14T10:00:00.000Z; the site also checks the competition is open when you submit",
       "fix": null
     },
     {
@@ -31,7 +31,7 @@
       "phase": "local",
       "title": "Repository within the intake caps",
       "status": "pass",
-      "reason": "26 files, 10,575,646 bytes at worktree@b2063986c548: within the intake's caps (each file at most 100 MiB, at most 100,000 entries, the archive at most 1 GiB and the repository at most 512 MiB)",
+      "reason": "26 files, 11,479,975 bytes at worktree@12be5c60836d: within the intake's caps (each file at most 100 MiB, at most 100,000 entries, the archive at most 1 GiB and the repository at most 512 MiB)",
       "fix": null
     },
     {
@@ -87,7 +87,7 @@
       "phase": "transcripts",
       "title": "No transcripts parsed",
       "status": "pass",
-      "reason": "145 agent sessions parsed (145 muse-app)",
+      "reason": "165 agent sessions parsed (165 muse-app)",
       "fix": null
     },
     {
@@ -95,7 +95,7 @@
       "phase": "transcripts",
       "title": "Sessions handed over, not recorded",
       "status": "pass",
-      "reason": "every session is a log a harness recorded or a file exported from its record (145 sessions)",
+      "reason": "every session is a log a harness recorded or a file exported from its record (165 sessions)",
       "fix": null
     },
     {
@@ -103,7 +103,7 @@
       "phase": "transcripts",
       "title": "Transcripts are malformed or name no harness",
       "status": "pass",
-      "reason": "145 sessions, 5668 messages: every timestamp present and in order, 2676 tool results each answering its own earlier call; 4 tool calls without a result (a hosted tool, or still running when the transcripts were taken)",
+      "reason": "165 sessions, 6423 messages: every timestamp present and in order, 3026 tool results each answering its own earlier call; 4 tool calls without a result (a hosted tool, or still running when the transcripts were taken)",
       "fix": null
     },
     {
@@ -111,7 +111,7 @@
       "phase": "transcripts",
       "title": "Transcript activity outside the window",
       "status": "pass",
-      "reason": "all 5719 timestamps lie between the opening at 2026-11-14T10:00:00.000Z and the receipt at 2026-12-10T14:48:23.596Z",
+      "reason": "all 6454 timestamps lie between the opening at 2026-11-14T10:00:00.000Z and the receipt at 2026-12-10T15:28:07.323Z",
       "fix": null
     },
     {
@@ -127,7 +127,7 @@
       "phase": "transcripts",
       "title": "Transcripts do not account for the code",
       "status": "pass",
-      "reason": "the transcripts account for 2753 of 3990 counted lines (68.9%: 2753 authored, 0 pasted), at least 30% required; the entrypoint main.ts has 401 authored lines",
+      "reason": "the transcripts account for 3006 of 4079 counted lines (73.6%: 3006 authored, 0 pasted), at least 30% required; the entrypoint main.ts has 403 authored lines",
       "fix": null
     },
     {
@@ -143,7 +143,7 @@
       "phase": "transcripts",
       "title": "Too few assistant turns with text or thinking",
       "status": "pass",
-      "reason": "1930 assistant turns with text or thinking, at least 5 required",
+      "reason": "2191 assistant turns with text or thinking, at least 5 required",
       "fix": null
     },
     {
@@ -151,7 +151,7 @@
       "phase": "transcripts",
       "title": "Usage records missing or impossible",
       "status": "pass",
-      "reason": "39 usage records, each priced to a known model",
+      "reason": "45 usage records, each priced to a known model",
       "fix": null
     },
     {
@@ -159,7 +159,7 @@
       "phase": "transcripts",
       "title": "No file revised across assistant messages",
       "status": "pass",
-      "reason": "tools/render-screenshots.py takes its final content from 41 messages that write or edit it (the entrypoint main.ts from 11), at least 2 required",
+      "reason": "tools/render-screenshots.py takes its final content from 49 messages that write or edit it (the entrypoint main.ts from 12), at least 2 required",
       "fix": null
     },
     {
@@ -183,7 +183,7 @@
       "phase": "transcripts",
       "title": "Deliverable copied, not built",
       "status": "pass",
-      "reason": "2753 of the deliverable's 3990 counted lines are the agent's own writing; 0 sit in runs from another entry's files and 58 in runs from downloads, under the bar",
+      "reason": "3006 of the deliverable's 4079 counted lines are the agent's own writing; 0 sit in runs from another entry's files and 31 in runs from downloads, under the bar",
       "fix": null
     },
     {

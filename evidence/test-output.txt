@@ -1,0 +1,75 @@
+Dusk Evidence Radar feature tests — run 2026-12-10T15:24:17Z after revision3 mechanical fixes (ballot arithmetic, pool EV in dossier text + accounting)
+PASS deterministic board.json — 591592 bytes
+PASS deterministic data.js — 787282 bytes
+PASS deterministic dossier.json — 851298 bytes
+PASS board has 198 rows — 198
+PASS ranks are exactly 1..198
+PASS implied values positive integers
+PASS EV = round(gross x odds) = implied_value_usd, non-increasing (gate sorted_by_value)
+PASS every row is a pre-token snapshot protocol
+PASS slugs unique
+PASS board is exactly the rankable pool (198 of 342 pre-token) — rankable 198
+PASS no wrapped/bridge/CEX/version/exchange row ranked
+PASS watchlist 40/40 ranked — 40/40
+PASS farm steps 3-12 per row, 20-600 chars — steps/row 8, chars 185-397
+PASS accounting 758 = 198 + 416 + 144 — {"total":758,"ranked":198,"live_set_aside":416,"pre_token_not_ranked":144,"watchlist_total":40,"watchlist_ranked":40,"ranked_not_watchlist":158,"priced_live_comps":128,"pool_ev_usd":77477657,"pool_gross_implied_usd":2459805411}
+PASS ranked-not-watchlist = 158
+PASS ledger covers all 758 with statuses
+PASS live priced comps present with ratios — 128 comps
+PASS validation numbers are ours (rank614 gate + all758 transparency)
+PASS farm plan 8-10 costed steps
+PASS bootstrap rank ranges present
+PASS integrity + slug representation notes in meta
+PASS dashboard source under 60KB — 53293 bytes
+PASS no http/https in dashboard attrs/css/imports
+PASS 3 screenshots, each <=512KiB — 01-board.png:158293 02-detail.png:192543 03-filtered.png:245390
+PASS 1 tabs present in markup
+PASS 2 chips counts sum to board — {"all":198,"Farm now":7,"Marginal":9,"Skip":182}
+PASS 2 chip filter Farm now — 7
+PASS 2 chip filter Marginal — 9
+PASS 2 chip filter Skip — 182
+PASS 3 tier S = ranks 1-25 — 25
+PASS 3 tier A = ranks 26-75 — 50
+PASS 3 tier B = ranks 76-140 — 65
+PASS 3 tier C = ranks 141-198 — 58
+PASS 4 plan cap limits deployed capital — deployed 1000
+PASS 5 sliders recompute live — net/h -28.48 -> drop6% -27.12, horizon24 -29.50
+PASS 6 search finds by slug
+PASS 7 category filter — Prediction Market: 2
+PASS 8 chain filter + All chains restore — Base: 39
+PASS 9 sort by ev
+PASS 9 sort by implied
+PASS 9 sort by netHour
+PASS 9 sort by tvl
+PASS 9 sort by odds
+PASS 10 reset restores defaults incl. page 1
+PASS 11 export CSV = full filtered set — 39 rows + header
+PASS 11 export JSON = full filtered set
+PASS 12 pagination 20/page with range + clamping — page1 1-20, pages 10, last 181-198
+PASS 12 chip all: all 198 rows reachable via Next/Previous — 198 rows, 10 pages, last 18
+PASS 12 chip Farm now: all 7 rows reachable via Next/Previous — 7 rows, 1 pages, last 7
+PASS 12 chip Marginal: all 9 rows reachable via Next/Previous — 9 rows, 1 pages, last 9
+PASS 12 chip Skip: all 182 rows reachable via Next/Previous — 182 rows, 10 pages, last 2
+PASS 12 pager markup top+bottom, Previous/Next + Page X of Y
+PASS 12 change search returns to page 1
+PASS 12 change chip returns to page 1
+PASS 12 change chain returns to page 1
+PASS 12 change sort returns to page 1
+PASS 12 change dropShare returns to page 1
+PASS 12 change tier returns to page 1
+PASS 12 change category returns to page 1
+PASS 12 explicit page change keeps page
+PASS 13 five panels above board in markup
+PASS 14 accounting segmented + never-ranked + ranked-not-watchlist text
+PASS 15 integrity strip wired to accounting
+PASS 16 detail scenario/why-this-rank/farm steps wired
+PASS status column separate in markup
+PASS verdict thresholds 25/0 (T-bill hurdle)
+PASS default capital $10,000 (farm re-base)
+PASS gap: implied_value_usd non-increasing in rank (sorted_by_value)
+PASS gap: every screenshot long side <= 1440 — 01-board.png:1440x1440 02-detail.png:1440x900 03-filtered.png:1440x1040
+PASS gap: dossier images are the committed screenshots (sha256) — 01-board.png 02-detail.png 03-filtered.png
+PASS gap: entry name is Dusk Evidence Radar everywhere, no old name
+
+71 passed, 0 failed
+exit=0

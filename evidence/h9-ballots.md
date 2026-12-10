@@ -712,9 +712,9 @@ R06 A [0.5,1,0.5,0.5,1,0.5,1,1,0.5,0.5]=7.0 B [0.5,0.5,0,0.5,0.5,0.5,0.5,1,0.5,0
 R07 A [1,1,0.5,0.5,1,0.5,1,1,0.5,1]=8.0 B [1,0.5,0,0.5,0.5,0,1,0.5,0.5,0.5]=5.0
 R08 A [0.5,0.5,0.5,0.5,0.5,0.5,1,1,0.5,0.5]=6.0 B [0.5,0.5,0,0.5,0.5,0.5,0.5,1,0.5,0.5]=5.0
 R09 A [0.5,1,0,0,0.5,0.5,1,1,0.5,0.5]=5.5 B [0.5,1,0,0.5,0.5,0.5,1,1,0.5,0.5]=6.0
-R10 A [0.5,1,0,0.5,1,0.5,1,1,1,0.5]=7.0 B [0.5,1,0,0.5,0.5,0.5,1,1,0.5,0.5]=6.5
+R10 A [0.5,1,0,0.5,1,0.5,1,1,1,0.5]=7.0 B [0.5,1,0,0.5,0.5,0.5,1,1,0.5,0.5]=6.0
 Average A = 70.5/10 = 7.05/10 (gate 7.0 met in this panel).
-Average B = 52.0/10 = 5.20/10 — BELOW gate 7.0.
+Average B = 51.5/10 = 5.15/10 — BELOW gate 7.0. (Arithmetic correction per Yua verdict seq 9922/9923: R10 B sums to 6.0, not 6.5; earlier 52.0/5.20 claims in room seq 9908/9914/9915 are superseded.)
 Weakest axes: odds held-out and value evidence (WF 0.7909 under ~0.80
 class; gate value max-fold 2.8642x over ~2.6x, 5-fold 3.4531x; ~180
 variants selected on same splits, no untouched holdout). Headline band

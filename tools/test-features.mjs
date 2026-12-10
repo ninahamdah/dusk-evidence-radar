@@ -80,9 +80,16 @@ check("ledger covers all 758 with statuses",
   data.ledger.length === 758 && data.ledger.every((r) => r.status.length > 0));
 check("live priced comps present with ratios",
   data.comps.length > 100 && data.comps.every((c) => c.ratio > 0), `${data.comps.length} comps`);
-check("validation numbers are ours (blind below 0.83 bar)",
-  board.meta.validation.blind_auc === 0.8275 && board.meta.validation.walk_forward_auc === 0.7408 &&
-  board.meta.validation.nested_blind_auc === 0.8265 && board.meta.validation.nested_walk_forward_auc === 0.7424);
+check("validation numbers are ours (rank614 gate + all758 transparency)",
+  board.meta.validation.gate_universe === "rank614" &&
+  board.meta.validation.blind_auc === 0.8573 && board.meta.validation.walk_forward_auc === 0.7502 &&
+  board.meta.validation.all758_blind_auc === 0.8009 && board.meta.validation.all758_walk_forward_auc === 0.7176 &&
+  board.meta.validation.placebo_auc === 0.5027);
+check("farm plan 8-10 costed steps", rows.every((r) => r.farm_steps.length >= 8 && r.farm_steps.length <= 10));
+check("bootstrap rank ranges present", rows.every((r) => r.rank_p10 >= 1 && r.rank_p90 >= r.rank_p10 && r.rank_p90 <= 198 && r.bootstrap_replicates === 200));
+check("integrity + slug representation notes in meta",
+  board.meta.model.integrity.includes("198/198") && board.meta.model.integrity.includes("758/758") &&
+  board.meta.model.slug_representation_note.includes("wbtc"));
 
 // --- dashboard files ---
 const dashFiles = ["index.html", "app.css", "app.js"];

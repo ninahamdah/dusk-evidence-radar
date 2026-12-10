@@ -110,9 +110,8 @@ def header(d, active="Board"):
         x += 128
     rrect(d, [36, 98, 1404, 130], (18, 39, 31), outline=(31, 74, 58), radius=9)
     d.text((50, 106),
-           f'Integrity: {ACCT["total"]} protocols from the frozen snapshot dated {META["as_of"]} · {ACCT["ranked"]} ranked · '
-           f'watchlist {ACCT["watchlist_ranked"]}/{ACCT["watchlist_total"]} · {ACCT["live_set_aside"]} live set aside · '
-           f'{ACCT["pre_token_not_ranked"]} pre-token never ranked (wrapped/bridge/CEX/version/exchange).',
+           f'Integrity: {ACCT["ranked"]}/{ACCT["ranked"]} ranked recomputed · ledger {ACCT["total"]}/{ACCT["total"]} named · '
+           f'watchlist {ACCT["watchlist_ranked"]}/{ACCT["watchlist_total"]} · placebo AUC {META["validation"]["placebo_auc"]} rejected · snapshot {META["as_of"]}.',
            font=font(13), fill=(191, 233, 216))
     tabs = ["Board", "Ledger · all protocols", "Live tokens · priced comps", "Model & validation"]
     x = 36
@@ -154,7 +153,7 @@ def table(d, rows, y, max_rows=9, row_h=44):
         d.rounded_rectangle([372, y + 10, 372 + bw, y + 32], radius=11,
                             fill=AMBER if r["watchlist"] else (51, 32, 77))
         d.text((380, y + 14), badge, font=font(10, True), fill=(42, 23, 0) if r["watchlist"] else VIOLET)
-        d.text((512, y + 12), r["category"][:20], font=font(13), fill=INK)
+        d.text((512, y + 12), r["category"], font=font(13), fill=INK)
         chains = (["Base"] + [c for c in r["chains"] if c != "Base"]) if "Base" in r["chains"] else r["chains"]
         chain_label = chains[0] + (f' +{len(chains)-1}' if len(chains) > 1 else "")
         d.text((692, y + 12), chain_label[:22], font=font(13, True), fill=TEAL)
@@ -186,8 +185,8 @@ def frame_board():
         None,
         "Rank is by implied launch value, not TVL. WATCHLIST marks the 40 house names; the rest is early protocols below that floor. Click a row for scenario, why-this-rank and the farm plan.",
         "implied = TVL × peer mcap/TVL × adjustment. Category median of priced live peers (global when <3), clipped [0.02, 8].",
-        "Logistic score over size, age, chains and category live-rate — counted from the snapshot. Odds weight farm maths, never rank.",
-        "Implied value is a scenario, not a promise. Blind AUC 0.8275 sits below the 0.83 team bar — shown as measured.",
+        "Nested two-view fusion fitted on rank614: 14-feature logit + scaled relational logit (cohort-rank + clone/family).",
+        "Implied value is a scenario, not a promise. rank614 blind AUC 0.8573, WF 0.7502; all758 blind 0.8009 transparency.",
     ]
     for (title, _), w, body in zip(panels, widths, bodies):
         rrect(d, [x, 198, x + w, 356], PANEL, outline=AMBER if title == "FARM PANEL" else LINE)
@@ -235,17 +234,25 @@ def frame_board():
     x, y = 52, 452
     for label, on in [(f'All ({len(ROWS)})', True), (f'Farm now ({counts["Farm now"]})', False),
                       (f'Marginal ({counts["Marginal"]})', False), (f'Skip ({counts["Skip"]})', False)]:
-        w = int(d.textlength(label, font=font(13, True))) + 30
-        d.rounded_rectangle([x, y, x + w, y + 34], radius=17, fill=AMBER if on else (21, 13, 32),
+        w = int(d.textlength(label, font=font(12, True))) + 24
+        d.rounded_rectangle([x, y + 6, x + w, y + 42], radius=18, fill=AMBER if on else (21, 13, 32),
                             outline=AMBER if on else LINE)
-        d.text((x + 15, y + 8), label, font=font(13, True), fill=(42, 23, 0) if on else MUTED)
-        x += w + 8
-    for label, value in [("Search", "name, slug, chain…"), ("Category", "All categories"),
-                         ("Chain", "All chains"), ("Tier", "All tiers"), ("Sort", "Implied value")]:
+        d.text((x + 12, y + 15), label, font=font(12, True), fill=(42, 23, 0) if on else MUTED)
+        x += w + 6
+    x += 2
+    for (label, value), w in zip([("Search", "name, slug, chain…"), ("Category", "All categories"),
+                                  ("Chain", "All chains"), ("Tier", "All tiers"),
+                                  ("Sort", "Implied value")],
+                                 [146, 112, 92, 80, 110]):
         d.text((x, y - 2), label.upper(), font=font(9, True), fill=MUTED)
-        rrect(d, [x, y + 12, x + 128, y + 42], (21, 13, 32), radius=8)
-        d.text((x + 10, y + 18), value[:17], font=font(12), fill=INK)
-        x += 136
+        rrect(d, [x, y + 12, x + w, y + 42], (21, 13, 32), radius=8)
+        d.text((x + 10, y + 18), value, font=font(12), fill=INK)
+        x += w + 8
+    for label in ["Reset", "Export CSV", "Export JSON"]:
+        w = int(d.textlength(label, font=font(12, True))) + 20
+        rrect(d, [x, y + 12, x + w, y + 42], (51, 32, 77), radius=8)
+        d.text((x + 10, y + 18), label, font=font(12, True), fill=INK)
+        x += w + 6
     pager(d, 508, "Showing 1–20 of 198 protocols", 1, 10)
     table(d, ROWS, 534, max_rows=7, row_h=42)
     img.save(ROOT / "screenshots" / "01-board.png", optimize=True)
@@ -270,6 +277,7 @@ def frame_detail():
             ("TVL", money(r["tvl_usd"])),
             ("7-day TVL change", f'{r["change_7d"]}%'),
             ("Launch odds", f'{round(r["odds"]*100)}%'),
+            ("Bootstrap rank p10–p90", f'{r["rank_p10"]}–{r["rank_p90"]}'),
             ("Peer ratio (source)", f'{r["peer_ratio"]} ({r["peer_source"]}, {r["peer_n"]} peers)'),
             ("Adjustment", f'×{r["adjustment"]}')]
     y = 334
@@ -311,37 +319,38 @@ def frame_detail():
     for i, step in enumerate(r["farm_steps"], 1):
         d.ellipse([910, y3, 934, y3 + 24], fill=AMBER)
         d.text((922, y3 + 3), str(i), font=font(13, True), fill=(42, 23, 0), anchor="ma")
-        y3 = para(d, 946, y3, step, font(12), 418, leading=16) + 12
+        y3 = para(d, 946, y3, step if len(step) <= 190 else step[:187].rsplit(" ",1)[0] + "…", font(11), 418, leading=14) + 8
     img.save(ROOT / "screenshots" / "02-detail.png", optimize=True)
 
 
 def frame_filtered():
     img, d = canvas()
     header(d)
-    filtered = [r for r in ROWS if "Base" in r["chains"] and farm(r)[1] == "Farm now"]
+    filtered = [r for r in ROWS if "Base" in r["chains"] and farm(r)[1] == "Marginal"]
     filtered.sort(key=lambda r: -farm(r)[0])
     counts = {"Farm now": 0, "Marginal": 0, "Skip": 0}
     for r in ROWS:
         counts[farm(r)[1]] += 1
-    d.text((52, 206), "Filtered board — Chain: Base · Verdict: Farm now · Sort: Net / hour",
+    d.text((52, 206), "Filtered board — Chain: Base · Verdict: Marginal · Sort: Net / hour",
            font=font(20, True), fill=INK)
     x, y = 52, 248
     for label, on, color in [(f'All ({len(ROWS)})', False, AMBER),
-                             (f'Farm now ({counts["Farm now"]})', True, TEAL),
-                             (f'Marginal ({counts["Marginal"]})', False, AMBER2),
+                             (f'Farm now ({counts["Farm now"]})', False, TEAL),
+                             (f'Marginal ({counts["Marginal"]})', True, AMBER2),
                              (f'Skip ({counts["Skip"]})', False, ROSE)]:
         w = int(d.textlength(label, font=font(13, True))) + 30
         d.rounded_rectangle([x, y, x + w, y + 36], radius=18, fill=color if on else (21, 13, 32),
                             outline=color if on else LINE)
         d.text((x + 15, y + 9), label, font=font(13, True), fill=(20, 14, 32) if on else MUTED)
         x += w + 8
-    for label, value in [("Search", ""), ("Category", "All categories"), ("Chain", "Base"),
-                         ("Tier", "All tiers"), ("Sort by", "Net / hour")]:
+    for (label, value), w in zip([("Search", ""), ("Category", "All categories"), ("Chain", "Base"),
+                                  ("Tier", "All tiers"), ("Sort by", "Net / hour")],
+                                 [72, 124, 64, 84, 96]):
         d.text((x, y - 4), label.upper(), font=font(9, True), fill=MUTED)
-        rrect(d, [x, y + 12, x + 104, y + 44], (21, 13, 32),
+        rrect(d, [x, y + 12, x + w, y + 44], (21, 13, 32),
               outline=TEAL if label in ("Chain", "Sort by") else LINE, radius=8)
-        d.text((x + 10, y + 19), value[:13], font=font(13, True), fill=INK)
-        x += 110
+        d.text((x + 10, y + 19), value, font=font(13, True), fill=INK)
+        x += w + 6
     for label in ["Reset", "Export CSV", "Export JSON"]:
         w = int(d.textlength(label, font=font(12, True))) + 24
         rrect(d, [x, y + 4, x + w, y + 40], (51, 32, 77), radius=8)

@@ -43,9 +43,11 @@ const data = JSON.parse(readFileSync(join(outA, "data.js"), "utf8")
 check("board has 198 rows", rows.length === 198, `${rows.length}`);
 check("ranks are exactly 1..198",
   rows.every((r, i) => r.rank === i + 1));
-check("implied values positive integers, non-increasing",
-  rows.every((r, i) => Number.isInteger(r.implied_value_usd) && r.implied_value_usd > 0 &&
-    (i === 0 || rows[i - 1].implied_value_usd >= r.implied_value_usd)));
+check("implied values positive integers",
+  rows.every((r) => Number.isInteger(r.implied_value_usd) && r.implied_value_usd > 0));
+check("EV = round(implied x odds), non-increasing (ranking key)",
+  rows.every((r, i) => r.ev_value_usd === Math.round(r.implied_value_usd * r.odds) &&
+    (i === 0 || rows[i - 1].ev_value_usd >= r.ev_value_usd)));
 const snapBySlug = new Map(snap.protocols.map((p) => [p.slug, p]));
 check("every row is a pre-token snapshot protocol",
   rows.every((r) => { const p = snapBySlug.get(r.slug); return p && p.gecko_id === null && p.symbol === null; }));
@@ -82,9 +84,9 @@ check("live priced comps present with ratios",
   data.comps.length > 100 && data.comps.every((c) => c.ratio > 0), `${data.comps.length} comps`);
 check("validation numbers are ours (rank614 gate + all758 transparency)",
   board.meta.validation.gate_universe === "rank614" &&
-  board.meta.validation.blind_auc === 0.8573 && board.meta.validation.walk_forward_auc === 0.7502 &&
-  board.meta.validation.all758_blind_auc === 0.8009 && board.meta.validation.all758_walk_forward_auc === 0.7176 &&
-  board.meta.validation.placebo_auc === 0.5027);
+  board.meta.validation.blind_auc === 0.8548 && board.meta.validation.walk_forward_auc === 0.7912 &&
+  board.meta.validation.all758_blind_auc === 0.7900 && board.meta.validation.all758_walk_forward_auc === 0.7565 &&
+  board.meta.validation.placebo_auc === 0.522);
 check("farm plan 8-10 costed steps", rows.every((r) => r.farm_steps.length >= 8 && r.farm_steps.length <= 10));
 check("bootstrap rank ranges present", rows.every((r) => r.rank_p10 >= 1 && r.rank_p90 >= r.rank_p10 && r.rank_p90 <= 198 && r.bootstrap_replicates === 200));
 check("integrity + slug representation notes in meta",
@@ -137,9 +139,9 @@ const byChain = app.filterRows(rows, { ...S, chain });
 check("8 chain filter + All chains restore", byChain.length > 0 &&
   byChain.every((r) => r.chains.includes(chain)) &&
   app.filterRows(rows, { ...S, chain: "" }).length === 198, `${chain}: ${byChain.length}`);
-for (const sort of ["implied", "netHour", "tvl", "odds"]) {
+for (const sort of ["ev", "implied", "netHour", "tvl", "odds"]) {
   const sorted = app.sortRows(rows, { ...S, sort });
-  const key = { implied: (r) => r.implied_value_usd, tvl: (r) => r.tvl_usd,
+  const key = { ev: (r) => r.ev_value_usd, implied: (r) => r.implied_value_usd, tvl: (r) => r.tvl_usd,
     odds: (r) => r.odds, netHour: (r) => app.computeFarm(r, S).netHour }[sort];
   check(`9 sort by ${sort}`, sorted.every((r, i) => i === 0 || key(sorted[i - 1]) >= key(r)));
 }
@@ -179,10 +181,10 @@ check("16 detail scenario/why-this-rank/farm steps wired",
   dashText.includes("FARM PLAN") && rows.every((r) => r.scenario_low_usd < r.scenario_high_usd));
 check("status column separate in markup",
   dashText.includes("<th>Status</th>") && rows.every((r) => r.status === "Watchlist" || r.status === "Ranked"));
-check("verdict thresholds 25/8",
+check("verdict thresholds 25/0 (T-bill hurdle)",
   app.verdictFor(25) === "Farm now" && app.verdictFor(24.99) === "Marginal" &&
-  app.verdictFor(8) === "Marginal" && app.verdictFor(7.99) === "Skip");
-check("default capital $5,000", S.capital === 5000 && S.planCap === 5000);
+  app.verdictFor(0) === "Marginal" && app.verdictFor(-0.01) === "Skip");
+check("default capital $10,000 (farm re-base)", S.capital === 10000 && S.planCap === 10000 && S.horizon === 12);
 
 console.log(`\n${passed} passed, ${failed} failed`);
 process.exit(failed ? 1 : 0);

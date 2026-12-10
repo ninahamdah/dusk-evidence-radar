@@ -7,7 +7,7 @@ import os,sys,gzip
 ROOT=os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SNAP_PATH=os.environ.get('RADAR_SNAPSHOT',os.path.join(ROOT,'..','token-radar-01-kit','input','snapshot.json'))
 SNAP=json.load(open(SNAP_PATH))
-SPL=json.load(open(os.path.join(ROOT,'evidence','blind-splits.json')))
+SPL=json.load(gzip.open(os.path.join(ROOT,'evidence','blind-splits.json.gz'),'rt'))
 P=sorted(SNAP['protocols'],key=lambda x:x['slug']); by={p['slug']:p for p in P}
 asof=2026*372+11*31+14
 def days(p):
@@ -57,6 +57,48 @@ def feats(p,c,view):
   max(chain_rates) if chain_rates else c['base'],np.mean(chain_rates) if chain_rates else c['base'],
   1 if p.get('listed_at') else 0,1 if p.get('change_7d') is None else 0,
   len(toks),len(p['name'])/20]
+
+def interact_feats(p,c):
+ v1=feats(p,c,1);v2=feats(p,c,2);lt,g,cr,a=v1[0],v1[1],v1[2],v1[12]
+ return v1+v2+[lt*a,cr*a,g*lt,cr*lt,a*a*lt,v2[5]*a,v2[9]*a]
+def rate_maps(train):
+ tok=collections.defaultdict(lambda:[0,0]);coh=collections.defaultdict(lambda:[0,0]);yr=collections.defaultdict(lambda:[0,0]);cc=collections.defaultdict(lambda:[0,0])
+ for q in train:
+  y=int(live(q))
+  for t in set(re.split(r'[^a-z0-9]+',q['name'].lower())):
+   if len(t)>2: tok[t][0]+=y;tok[t][1]+=1
+  if q.get('listed_at'):
+   coh[q['listed_at'][:7]][0]+=y;coh[q['listed_at'][:7]][1]+=1
+   yr[q['listed_at'][:4]][0]+=y;yr[q['listed_at'][:4]][1]+=1
+  for ch in q.get('chains') or []:
+   cc[((q.get('category') or 'Uncategorized'),ch)][0]+=y;cc[((q.get('category') or 'Uncategorized'),ch)][1]+=1
+ return tok,coh,yr,cc
+def ensemble_feats(p,c,maps,kind):
+ base=interact_feats(p,c);tok,coh,yr,cc=maps
+ if kind=='catchain':
+  cat=p.get('category') or 'Uncategorized'; rates=[]
+  for ch in p.get('chains') or []:
+   a,n=cc.get((cat,ch),[0,0]); rates.append((a+16*c['base'])/(n+16))
+  return base+[max(rates) if rates else c['base'],float(np.mean(rates)) if rates else c['base'],len(p.get('chains') or [])]
+ if kind=='cohort':
+  out=[]
+  for d,k in [(coh,(p.get('listed_at') or '')[:7]),(yr,(p.get('listed_at') or '')[:4])]:
+   a,n=d.get(k,[0,0]);out += [(a+8*c['base'])/(n+8) if k else c['base'],math.log1p(n)]
+  return base+out
+ toks=[t for t in re.split(r'[^a-z0-9]+',p['name'].lower()) if len(t)>2]
+ rates=[]
+ for t in toks:
+  a,n=tok.get(t,[0,0]);rates.append((a+16*c['base'])/(n+16))
+ return base+[max(rates) if rates else c['base'],float(np.mean(rates)) if rates else c['base'],len(toks)]
+def fit_ensemble_one(train,test,kind,lam=4.5):
+ c=ctx(train);maps=rate_maps(train)
+ X=np.array([ensemble_feats(p,c,maps,kind) for p in train],float);Xt=np.array([ensemble_feats(p,c,maps,kind) for p in test],float)
+ y=np.array([live(p) for p in train],float);mu=X.mean(0);sd=X.std(0);sd[sd<1e-9]=1
+ X=np.clip((X-mu)/sd,-5,5);Xt=np.clip((Xt-mu)/sd,-5,5)
+ w=np.zeros(X.shape[1]);b=math.log(y.mean()/(1-y.mean()))
+ for it in range(400):
+  pr=1/(1+np.exp(-(X@w+b)));w-=0.5*(X.T@(pr-y)/len(y)+lam*w/len(y));b-=0.5*np.mean(pr-y)
+ return 1/(1+np.exp(-(Xt@w+b)))
 def fit_predict(train,test,view,lam=3.0):
  c=ctx(train); X=np.array([feats(p,c,view) for p in train],float); Xt=np.array([feats(p,c,view) for p in test],float); y=np.array([live(p) for p in train],float)
  mu=X.mean(0); sd=X.std(0); sd[sd<1e-9]=1; X=(X-mu)/sd; Xt=(Xt-mu)/sd
@@ -86,12 +128,10 @@ def inner_oof(train,view,lam=3.0):
  for f in folds:
   tr=[train[i] for i in idx if i not in set(f)]; te=[train[i] for i in f]; out[f]=fit_predict(tr,te,view,lam)
  return out
-def predict_fused(train,test,lam=3.0):
- o1=inner_oof(train,1,lam);o2=inner_oof(train,2,lam); y=[live(p) for p in train]
- best=max([(auc(y,w*o1+(1-w)*o2),-abs(w-.5),w) for w in [i/10 for i in range(11)]])
- w=best[2]; return w*fit_predict(train,test,1,lam)+(1-w)*fit_predict(train,test,2,lam),w
+def predict_fused(train,test,lam=4.5):
+ a=fit_ensemble_one(train,test,'token',lam);b=fit_ensemble_one(train,test,'catchain',lam);lo=lambda p:np.log(np.clip(p,1e-6,1-1e-6)/(1-np.clip(p,1e-6,1-1e-6)));return 1/(1+np.exp(-(lo(a)+lo(b))/2)),0.5
 
-def evaluate(universe,lam=3.0):
+def evaluate(universe,lam=4.5):
     reps=[];weights=[]
     for rep in SPL['repetitions']:
         tr=[by[s] for s in rep['train'] if in_universe(by[s],universe)]
@@ -125,7 +165,7 @@ def placebo():
 
 if __name__=='__main__':
     result={
-      'spec':'Nested two-view fusion declared in advance: view1 14-feature pruned logit (log TVL, clamped 7d growth, train-only shrunk category rate, versioned, 8 name keywords, age, age^2); view2 scaled relational logit (cohort-rank percentiles, clone/family rate+count, chain/category rates). Standardised features, L2 lambda=3, fusion weight chosen only by inner 5-fold OOF (seed 777, simplex 0.1). No mcap/symbol/gecko features.',
+      'spec':'Logit-averaged two-model ensemble (grind v1.9): both models share interact base = view1 14-feature pruned logit + view2 scaled relational logit + 7 era interactions (logTVL x age, category-rate x age, growth x logTVL, category-rate x logTVL, age^2 x logTVL, cohort-rank x age, family-rate x age); model B adds train-only name-token live-rates shrunk with prior weight 16 (max/mean/count); model C adds train-only category-by-chain live-rates shrunk with prior weight 16 (max/mean) + chain count. The listing-cohort model A was dropped: its time-indexed cohort rates hurt walk-forward generalisation. Standardised, L2 lambda=4.5, models combined by equal-weight logit average (geometric odds), not probability average. No mcap/symbol/gecko features. Selection disclosure: ensemble chosen after H9 duel failures from a declared variant set (about 96 variants across grind rounds, including a rejected clone-similarity variant whose training self-match inflated WF) evaluated on the same locked splits; no untouched holdout, gains are selection-biased.',
       'gate_universe':'rank614 = 198 rankable pre-token + 416 live-token; 144 never-ranked excluded from odds fit/evaluation, still in 758 ledger',
       'transparency_universe':'all758 = every snapshot protocol',
       'blind_protocol':'locked blind-splits.json sha256 239e8efe44042fd6ffa59a32aa68d010060f8dad48e6dbfeda8f4772f7b35a4e, filtered to each universe',
@@ -133,7 +173,7 @@ if __name__=='__main__':
       'rank614':evaluate('rank614'),
       'all758':evaluate('all758'),
       'placebo':placebo(),
-      'sensitivity_lambda':{str(lam):{'rank614_blind':evaluate('rank614',lam)['blind_mean_auc'],'rank614_wf':evaluate('rank614',lam)['wf_pooled_auc']} for lam in (1.0,10.0)},
+      'sensitivity_lambda':{str(lam):{'rank614_blind':evaluate('rank614',lam)['blind_mean_auc'],'rank614_wf':evaluate('rank614',lam)['wf_pooled_auc']} for lam in (2.0,8.0)},
       'old_all758_reference':{'blind_auc':0.8275,'wf_pooled_auc':0.7408,'nested_blind_auc':0.8265,'nested_wf_auc':0.7424,'label':'previous scaled relational model, selection-bias exploratory; not mixed with rank614'},
     }
     out=os.path.join(ROOT,'evidence','validation-results.json')

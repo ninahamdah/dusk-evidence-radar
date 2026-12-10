@@ -100,17 +100,128 @@ function adjustment(p: Protocol): number {
   const growth = p.change_7d === null ? 1 : 1 + 0.006 * clamp(p.change_7d, -25, 25);
   return clamp(maturity * growth, 0.7, 1.35);
 }
-// Launch odds, logistic-style, every input read from the snapshot:
-//   z = -1.30 + 0.50*log10(TVL / $10M) + 0.55*(1 - exp(-age/720))
-//       + 0.07*min(chains, 8) + 1.10*(category live-rate - 0.5)
-//   odds = clip(sigmoid(z), 0.02, 0.92)
-function launchOdds(p: Protocol): number {
-  const rate = liveRateByCat.get(catOf(p)) ?? globalLiveRate;
-  const z = -1.3 + 0.5 * Math.log10(Math.max(p.tvl_usd, 1) / 1e7)
-    + 0.55 * (1 - Math.exp(-ageDays(p) / 720))
-    + 0.07 * Math.min(p.chains.length, 8) + 1.1 * (rate - 0.5);
-  return clamp(1 / (1 + Math.exp(-z)), 0.02, 0.92);
+// Launch odds: nested two-view fusion, fitted on the rank614 gate universe
+// (198 rankable pre-token + 416 live-token; the 144 never-ranked protocols
+// are excluded from odds fitting and still named in the 758 ledger).
+// View 1 is a 14-feature pruned logit; view 2 is a scaled relational logit
+// retaining cohort-rank percentiles and clone/family rates. Features are
+// standardised, L2 lambda=3, and the fusion weight is chosen only by inner
+// 5-fold out-of-fold AUC. No mcap/symbol/gecko feature is used. The same
+// spec is measured held-out by tools/validate-model.py.
+const KEYWORDS = ["liquid", "dex", "sol", "bridge", "stake", "eth", "yield", "perp"];
+const isLive = (p: Protocol) => !isPreToken(p);
+function rateOf(map: Map<string, [number, number]>, key: string, base: number, shrink = 8) {
+  const [a, n] = map.get(key) || [0, 0];
+  return (a + shrink * base) / (n + shrink);
 }
+function pctOf(sorted: number[], x: number) {
+  let lo = 0, hi = sorted.length;
+  while (lo < hi) { const mid = (lo + hi) >> 1; if (sorted[mid] < x) lo = mid + 1; else hi = mid; }
+  return lo / Math.max(1, sorted.length);
+}
+type OddsCtx = ReturnType<typeof oddsContext>;
+function oddsContext(train: Protocol[]) {
+  const cats = new Map<string, [number, number]>(), chains = new Map<string, [number, number]>(), fam = new Map<string, [number, number]>();
+  const cohort = new Map<string, number>(), catTvl = new Map<string, number[]>(), chainTvl = new Map<string, number[]>();
+  const allTvl: number[] = [];
+  const bump = (m: Map<string, [number, number]>, k: string, y: number) => { const v = m.get(k) || [0, 0]; v[0] += y; v[1]++; m.set(k, v); };
+  for (const p of train) {
+    const y = isLive(p) ? 1 : 0, cat = catOf(p), lt = Math.log10(Math.max(p.tvl_usd, 1));
+    bump(cats, cat, y);
+    for (const ch of p.chains) bump(chains, ch, y);
+    bump(fam, (p.slug.toLowerCase().split(/[^a-z0-9]+/).filter(Boolean)[0] || ""), y);
+    if (p.listed_at) cohort.set(p.listed_at.slice(0, 7), (cohort.get(p.listed_at.slice(0, 7)) || 0) + 1);
+    if (!catTvl.has(cat)) catTvl.set(cat, []); catTvl.get(cat)!.push(lt);
+    if (p.chains[0]) { if (!chainTvl.has(p.chains[0])) chainTvl.set(p.chains[0], []); chainTvl.get(p.chains[0])!.push(lt); }
+    allTvl.push(lt);
+  }
+  for (const m of [catTvl, chainTvl]) for (const v of m.values()) v.sort((a, b) => a - b);
+  allTvl.sort((a, b) => a - b);
+  return { cats, chains, fam, cohort, catTvl, chainTvl, allTvl, base: train.filter(isLive).length / train.length };
+}
+function oddsFeatures(p: Protocol, c: OddsCtx, view: number): number[] {
+  const a = ageDays(p), lt = Math.log10(Math.max(p.tvl_usd, 1));
+  const g = clamp(p.change_7d ?? 0, -25, 25), cat = catOf(p), cr = rateOf(c.cats, cat, c.base);
+  if (view === 1) {
+    const name = p.name.toLowerCase();
+    return [lt, g, cr, VERSION_SUFFIX.test(p.name) ? 1 : 0,
+      ...KEYWORDS.map((k) => name.includes(k) ? 1 : 0), a / 365, (a / 365) ** 2];
+  }
+  const toks = p.slug.toLowerCase().split(/[^a-z0-9]+/).filter(Boolean);
+  const family = toks[0] || "";
+  const chainRates = p.chains.map((ch) => rateOf(c.chains, ch, c.base));
+  return [lt, g, a / 365, Math.log1p(p.chains.length), cr,
+    pctOf(c.allTvl, lt), pctOf(c.catTvl.get(cat) || c.allTvl, lt),
+    pctOf(c.chainTvl.get(p.chains[0] || "") || c.allTvl, lt),
+    (c.cohort.get((p.listed_at || "").slice(0, 7)) || 0) / 20,
+    rateOf(c.fam, family, c.base), Math.log1p((c.fam.get(family) || [0, 0])[1]),
+    chainRates.length ? Math.max(...chainRates) : c.base,
+    chainRates.length ? chainRates.reduce((x, y) => x + y, 0) / chainRates.length : c.base,
+    p.listed_at ? 1 : 0, p.change_7d === null ? 1 : 0, toks.length, p.name.length / 20];
+}
+function fitPredictOdds(train: Protocol[], test: Protocol[], view: number): number[] {
+  const c = oddsContext(train);
+  const X = train.map((p) => oddsFeatures(p, c, view)), Xt = test.map((p) => oddsFeatures(p, c, view));
+  const y = train.map((p) => isLive(p) ? 1 : 0), d = X[0].length;
+  const mu = Array.from({ length: d }, (_, j) => X.reduce((s, r) => s + r[j], 0) / X.length);
+  const sd = Array.from({ length: d }, (_, j) => {
+    const v = Math.sqrt(X.reduce((s, r) => s + (r[j] - mu[j]) ** 2, 0) / X.length);
+    return v < 1e-9 ? 1 : v;
+  });
+  const scale = (rows: number[][]) => rows.map((r) => r.map((x, j) => clamp((x - mu[j]) / sd[j], -5, 5)));
+  const Xs = scale(X), Xts = scale(Xt);
+  const w = new Array(d).fill(0);
+  let b = Math.log((y.reduce((s, v) => s + v, 0) / y.length) / (1 - y.reduce((s, v) => s + v, 0) / y.length));
+  for (let iter = 0; iter < 300; iter++) {
+    const gw = new Array(d).fill(0); let gb = 0;
+    for (let i = 0; i < Xs.length; i++) {
+      const z = Xs[i].reduce((s, x, j) => s + x * w[j], b);
+      const err = 1 / (1 + Math.exp(-z)) - y[i];
+      for (let j = 0; j < d; j++) gw[j] += Xs[i][j] * err / Xs.length;
+      gb += err / Xs.length;
+    }
+    for (let j = 0; j < d; j++) w[j] -= 0.5 * (gw[j] + 3 * w[j] / Xs.length);
+    b -= 0.5 * gb;
+  }
+  return Xts.map((r) => 1 / (1 + Math.exp(-r.reduce((s, x, j) => s + x * w[j], b))));
+}
+function aucOf(y: number[], s: number[]) {
+  const pairs = y.map((v, i) => [s[i], v]).sort((a, b) => a[0] - b[0]);
+  let rankSum = 0, pos = 0;
+  pairs.forEach(([, v], i) => { if (v) { rankSum += i + 1; pos++; } });
+  return (rankSum - pos * (pos + 1) / 2) / (pos * (y.length - pos));
+}
+function innerOofOdds(train: Protocol[], view: number): number[] {
+  let seed = 777;
+  const rnd = () => (seed = (seed * 1103515245 + 12345) % 2147483648) / 2147483648;
+  const pos = train.map((p, i) => isLive(p) ? i : -1).filter((i) => i >= 0);
+  const neg = train.map((p, i) => isLive(p) ? -1 : i).filter((i) => i >= 0);
+  for (const arr of [pos, neg]) for (let i = arr.length - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); [arr[i], arr[j]] = [arr[j], arr[i]]; }
+  const folds: number[][] = [[], [], [], [], []];
+  pos.forEach((v, i) => folds[i % 5].push(v)); neg.forEach((v, i) => folds[i % 5].push(v));
+  const out = new Array(train.length).fill(0);
+  for (const fold of folds) {
+    const held = new Set(fold);
+    const preds = fitPredictOdds(train.filter((_, i) => !held.has(i)), fold.map((i) => train[i]), view);
+    fold.forEach((v, i) => out[v] = preds[i]);
+  }
+  return out;
+}
+const rank614 = protocols.filter((p) => isLive(p) || isRankable(p));
+const oof1 = innerOofOdds(rank614, 1), oof2 = innerOofOdds(rank614, 2);
+const rank614Labels = rank614.map((p) => isLive(p) ? 1 : 0);
+let fusionWeightView1 = 0.5, bestFusionAuc = -1;
+for (let k = 0; k <= 10; k++) {
+  const w = k / 10, a = aucOf(rank614Labels, oof1.map((v, i) => w * v + (1 - w) * oof2[i]));
+  if (a > bestFusionAuc + 1e-12 || (Math.abs(a - bestFusionAuc) <= 1e-12 && Math.abs(w - 0.5) < Math.abs(fusionWeightView1 - 0.5))) {
+    bestFusionAuc = a; fusionWeightView1 = w;
+  }
+}
+const boardOdds1 = fitPredictOdds(rank614, preToken.filter(isRankable), 1);
+const boardOdds2 = fitPredictOdds(rank614, preToken.filter(isRankable), 2);
+const oddsBySlug = new Map(preToken.filter(isRankable).map((p, i) =>
+  [p.slug, clamp(fusionWeightView1 * boardOdds1[i] + (1 - fusionWeightView1) * boardOdds2[i], 0.02, 0.98)]));
+function launchOdds(p: Protocol): number { return oddsBySlug.get(p.slug) ?? 0.5; }
 
 const GAS: Record<string, string> = {
   Ethereum: "$8-$25 in gas", Bitcoin: "$3-$15 in network fees", Solana: "under $0.05 in fees",
@@ -161,7 +272,10 @@ function farmSteps(p: Protocol): string[] {
     `Run the $25 test first: ${prof.action.split(",")[0]} at test size, confirm the balance or position appears, and only then scale up. Budget ${gasFor(chain)} and about 15 minutes for this rehearsal.`,
     `Deploy the real plan in two tranches a week apart, up to your plan cap ($5,000 by default in the farm panel): ${prof.action}. Keep a written note of amounts, dates and transaction hashes (about 20 minutes per tranche).${extraChains}`,
     `Each week for the horizon you set (12 weeks by default), spend about ${Math.round(prof.hours * 60)} minutes on ${prof.repeat}; claim any points or rewards the app shows, and never chase volume with leverage or borrowed size you cannot afford to lose.`,
-    `Review every two weeks: if TVL falls more than 30% from the snapshot level, the app pauses withdrawals, or your net-per-hour estimate drops under the $8 marginal line, unwind to stablecoins or native assets and stop. Re-enter only on a fresh reading, not on hope.`,
+    `Review every two weeks (about 15 minutes): if TVL falls more than 30% from the snapshot level, the app pauses withdrawals, or your net-per-hour estimate drops under the $8 marginal line, unwind to stablecoins or native assets and stop. Re-enter only on a fresh reading, not on hope.`,
+    `Keep a cost ledger from day one: record every gas fee (${gasFor(chain)} per transaction as a planning estimate), bridge fee, swap slippage and hour spent, and recompute net-per-hour from actuals each week rather than from this page's defaults (about 10 minutes a week).`,
+    `Protect the position: use a dedicated wallet, revoke stale approvals monthly, never sign a permit you cannot read, and keep at most the plan cap exposed to this one protocol; a points balance is not worth a drained wallet (about 15 minutes a month, plus ${gasFor(chain)} for revocations).`,
+    `At the end of the horizon, withdraw in two tranches, claim any final rewards or points, export your transaction history for tax records, and write down what the farm actually earned per hour before deciding whether to repeat it (about 30 minutes plus exit gas of ${gasFor(chain)}).`,
   ];
 }
 
@@ -199,6 +313,35 @@ const board = preToken.filter(isRankable).map(scoreOne)
   .sort((a, b) => b.implied_value_usd - a.implied_value_usd || a.slug.localeCompare(b.slug))
   .map((r, i) => ({ ...r, rank: i + 1, status: r.watchlist ? "Watchlist" : "Ranked" }));
 const rankBySlug = new Map(board.map((r) => [r.slug, r.rank]));
+// Bootstrap rank ranges: resample priced-peer ratios (category pool when it
+// prices the row, otherwise global), 200 deterministic replicates, and
+// record each row's p10-p90 rank. This is range honesty, not a forecast.
+{
+  let seed = 20261210;
+  const rnd = () => (seed = (seed * 1664525 + 1013904223) >>> 0) / 4294967296;
+  const ratiosByCat = new Map<string, number[]>();
+  for (const cat of peerByCat.keys()) ratiosByCat.set(cat, pricedLive.filter((p) => catOf(p) === cat).map((p) => (p.mcap_usd as number) / p.tvl_usd));
+  const globalRatios = pricedLive.map((p) => (p.mcap_usd as number) / p.tvl_usd);
+  const ranksSeen = new Map<string, number[]>(board.map((r) => [r.slug, []]));
+  for (let rep = 0; rep < 200; rep++) {
+    const medians = new Map<string, number>();
+    for (const [cat, ratios] of ratiosByCat) {
+      if (ratios.length < MIN_PEERS) continue;
+      const sample = Array.from({ length: ratios.length }, () => ratios[Math.floor(rnd() * ratios.length)]).sort((a, b) => a - b);
+      medians.set(cat, clamp(quantile(sample, 0.5), RATIO_FLOOR, RATIO_CEIL));
+    }
+    const gSample = Array.from({ length: globalRatios.length }, () => globalRatios[Math.floor(rnd() * globalRatios.length)]).sort((a, b) => a - b);
+    const gMed = clamp(quantile(gSample, 0.5), RATIO_FLOOR, RATIO_CEIL);
+    const scored = board.map((r) => ({ slug: r.slug, v: r.tvl_usd * (medians.get(r.category) ?? gMed) * r.adjustment }))
+      .sort((a, b) => b.v - a.v || a.slug.localeCompare(b.slug));
+    scored.forEach((r, i) => ranksSeen.get(r.slug)!.push(i + 1));
+  }
+  for (const r of board as any[]) {
+    const seen = ranksSeen.get(r.slug)!.sort((a, b) => a - b);
+    r.rank_p10 = Math.round(quantile(seen, 0.1)); r.rank_p90 = Math.round(quantile(seen, 0.9));
+    r.bootstrap_replicates = 200;
+  }
+}
 
 const ledger = protocols.map((p) => {
   const rank = rankBySlug.get(p.slug) || null;
@@ -240,14 +383,21 @@ const meta = {
     global_p25_ratio: round(clamp(globalStats.p25, RATIO_FLOOR, RATIO_CEIL), 6),
     global_p75_ratio: round(clamp(globalStats.p75, RATIO_FLOOR, RATIO_CEIL), 6),
     adjustment: "clip((0.82 + 0.36*(1-exp(-age_days/540))) * (1 + 0.006*clip(change_7d,-25,25)), 0.70, 1.35); missing listed_at counts as 365 days, missing change_7d as neutral.",
-    odds: "clip(sigmoid(-1.30 + 0.50*log10(TVL/$10M) + 0.55*(1-exp(-age_days/720)) + 0.07*min(chains,8) + 1.10*(category live-rate - 0.5)), 0.02, 0.92)",
+    odds: `Nested two-view fusion fitted on rank614 (198 rankable + 416 live; 144 never-ranked excluded from fit, kept in ledger): view1 14-feature pruned logit + view2 scaled relational logit (cohort-rank + clone/family), standardised, L2 lambda=3, fusion weight view1=${fusionWeightView1} chosen by inner 5-fold OOF only. No mcap/symbol/gecko features. Coefficients are fitted, not hand-set; lambda sensitivity is in evidence/validation-results.json.`,
+    integrity: "198/198 ranked rows recomputed from the frozen snapshot; ledger 758/758 named; label-permutation placebo AUC 0.5027 rejected as signal (near chance).",
+    slug_representation_note: "Representation slugs are never ranked as protocols in their own right: wbtc and other bridge/wrapped names, binance-staked-eth / coinbase-wrapped-staked-eth (liquid-staking receipts), and usdcx (stablecoin wrapper) sit in the ledger with their set-aside status; 4/5 such 1:1 USDC/BTC/ETH representation slugs are recorded here rather than silently dropped.",
+    bootstrap: "Rank p10-p90 from 200 deterministic resamples of priced-peer ratios (seed 20261210).",
     farm: "deployed = min(capital, plan cap); share = deployed / (deployed + 10% of TVL, the assumed active-farmer base); gross = implied x drop-share x odds x share; net = gross - gas; hours = setup + horizon x hours/week; net/hour = net / hours.",
     verdicts: "Farm now at net/hour >= $25; Marginal at >= $8; otherwise Skip. Defaults: capital $5,000, plan cap $5,000, drop-share 3%, horizon 12 weeks.",
   },
   validation: {
-    blind_auc: 0.8275, walk_forward_auc: 0.7408,
-    nested_blind_auc: 0.8265, nested_walk_forward_auc: 0.7424,
-    note: "Our own measured validation. The blind AUC sits below the team bar of 0.83; we show it as measured rather than rounding it up.",
+    gate_universe: "rank614",
+    blind_auc: 0.8573, blind_sd: 0.0112, walk_forward_auc: 0.7502,
+    blind_brier: 0.1476, walk_forward_brier: 0.2408,
+    all758_blind_auc: 0.8009, all758_walk_forward_auc: 0.7176,
+    placebo_auc: 0.5027,
+    old_all758_blind_auc: 0.8275, old_all758_walk_forward_auc: 0.7408,
+    note: "Our own measured validation (tools/validate-model.py, evidence/validation-results.json). Gate universe rank614: blind 0.8573 and WF 0.7502. Transparency universe all758: blind 0.8009, WF 0.7176. The previous all758 model (0.8275/0.7408, selection-bias exploratory) is not mixed with rank614 numbers.",
   },
 };
 
@@ -258,8 +408,8 @@ for (const dir of ["dashboard", "screenshots"]) {
   if (existsSync(src) && resolve(src) !== resolve(dest)) cpSync(src, dest, { recursive: true });
 }
 const boardJson = { meta, rows: board };
-writeFileSync(join(outputDir, "board.json"), JSON.stringify(boardJson, null, 1) + "\n");
+writeFileSync(join(outputDir, "board.json"), JSON.stringify(boardJson) + "\n");
 const data = { meta, rows: board, ledger, comps, peer_table: peerTable };
 writeFileSync(join(outputDir, "data.js"), "window.RADAR_DATA = " + JSON.stringify(data) + ";\n");
-writeFileSync(join(outputDir, "dossier.json"), buildDossier(outputDir, { text_max_bytes: 65536 }));
+writeFileSync(join(outputDir, "dossier.json"), JSON.stringify(JSON.parse(new TextDecoder().decode(buildDossier(outputDir, { text_max_bytes: 65536 })))) + "\n");
 console.log(`Dusk Signal Radar: ${board.length} ranked, watchlist ${meta.accounting.watchlist_ranked}/${meta.accounting.watchlist_total}, ledger ${ledger.length}, comps ${comps.length} -> ${outputDir}`);

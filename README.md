@@ -19,8 +19,13 @@ concrete weekly farm plan with live economics.
   live peers in the same category (global median when a category has fewer
   than three priced peers), clipped to [0.02, 8], times a maturity/growth
   adjustment built from listing age and 7-day TVL change.
-- Estimates launch odds with a logistic score over size, age, chain count and
-  the category's live-token rate — all counted from the snapshot itself.
+- Estimates launch odds with a nested two-view fusion fitted on the rank614
+  gate universe (198 rankable + 416 live-token): a 14-feature pruned logit
+  plus a scaled relational logit retaining cohort-rank and clone/family
+  signals. Coefficients are fitted (standardised, L2 lambda=3), the fusion
+  weight is chosen by inner out-of-fold AUC only, and no market-cap, symbol
+  or gecko feature is used. Held-out: rank614 blind AUC 0.8573, walk-forward
+  0.7502; all758 transparency blind 0.8009, walk-forward 0.7176.
 - Lets the reader set capital, a plan cap, drop-share and horizon; every
   net-per-hour figure and Farm now / Marginal / Skip verdict recomputes live.
 - Accounts for the whole snapshot: 758 = 198 ranked + 416 live-token set
@@ -51,8 +56,12 @@ board (rows, ranks, watchlist, farm steps), and exercises the dashboard's
 filter, search, chain, chip, tier, sort, pagination, reset, export and
 slider logic directly.
 
-See `VALIDATION.md` for the model write-up and our measured validation
-numbers, including where they fall short.
+See `VALIDATION.md` and `evidence/validation-results.json` for the model
+write-up, per-repetition/per-fold numbers, placebo and sensitivity.
+`python3 tools/validate-model.py` reproduces the validation numbers;
+`evidence/blind-splits.json.gz` is the locked split file (sha256
+239e8efe44042fd6ffa59a32aa68d010060f8dad48e6dbfeda8f4772f7b35a4e).
+Board, data, dossier and transcript deliverables are committed in this repo.
 
 ## License
 

@@ -162,11 +162,6 @@ if (typeof document !== "undefined" && typeof window !== "undefined" && window.R
       " named · watchlist " + A.watchlist_ranked + "/" + A.watchlist_total + " · " + A.live_set_aside +
       " live set aside · " + A.pre_token_not_ranked + " never ranked · placebo AUC " + M.validation.placebo_auc +
       " rejected · ~96 variants tried on locked splits, no untouched holdout · snapshot " + M.as_of + ", deterministic.";
-    $("evidenceStrip").innerHTML =
-      "<div><b>" + M.validation.blind_auc.toFixed(4) + "</b><span>rank614 blind AUC</span></div>" +
-      "<div><b>" + M.validation.walk_forward_auc.toFixed(4) + "</b><span>rank614 walk-forward</span></div>" +
-      "<div><b>" + M.validation.all758_blind_auc.toFixed(4) + " / " + M.validation.all758_walk_forward_auc.toFixed(4) + "</b><span>all758 transparency</span></div>" +
-      "<div><b>" + M.validation.placebo_auc.toFixed(4) + "</b><span>placebo · rejected</span></div>";
     $("valueModelText").textContent =
       "Gross implied is a ridge-fitted size curve: log10(mcap/TVL) on log10 TVL (centred, squared), listing age, " +
       "7-day growth and shrunk category intercepts, fitted on priced live protocols. Walk-forward value miss " +
@@ -245,10 +240,12 @@ if (typeof document !== "undefined" && typeof window !== "undefined" && window.R
         var oddsPct = Math.round(r.odds * 100);
         return '<tr data-slug="' + esc(r.slug) + '"' + (r.slug === selectedSlug ? ' class="selected"' : "") + ">" +
           '<td class="num rank">' + r.rank + "</td>" +
-          '<td><span class="pname">' + esc(r.name) + "</span> " +
-          (r.watchlist ? '<span class="badge watch">WATCHLIST</span>' : '<span class="badge ranked">RANKED</span>') +
+          '<td><span class="pname">' + esc(r.name) + "</span>" +
           '<span class="sub"><span class="slug">' + esc(r.slug) + '</span> · <span class="chain">' +
           esc(r.chains.join(", ")) + "</span></span></td>" +
+          '<td class="status-cell">' +
+          (r.watchlist ? '<span class="badge watch">WATCHLIST</span>' : '<span class="badge ranked">RANKED</span>') +
+          "</td>" +
           '<td class="cat">' + esc(r.category) + "</td>" +
           '<td class="num">' + money(r.tvl_usd) + "</td>" +
           '<td class="num"><strong>' + money(r.gross_implied_value_usd) + "</strong></td>" +

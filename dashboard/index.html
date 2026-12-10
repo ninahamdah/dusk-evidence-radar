@@ -27,14 +27,41 @@
     <span><strong>Farm net</strong> = your drop share, less gas and T-bill carry, per hour farmed</span>
   </div>
 
-  <div class="evidence-strip" id="evidenceStrip" aria-label="Held-out evidence"></div>
+  <section class="evidence-hero" aria-label="Held-out value and odds evidence">
+    <article class="hero-card hero-value">
+      <h2>VALUE — WALK-FORWARD MISS · LOWER IS BETTER</h2>
+      <p class="hero-big">×2.08–×2.81 <span>TOP-10 BAND</span></p>
+      <p class="hero-sub">Top-10 WF value-miss band — not one pooled number</p>
+      <div class="hero-scale" role="img" aria-label="Value miss scale 1 to 3.8 times: top-10 band 2.08 to 2.81, pooled and F3 2.51, F1 2.86, 5-fold 3.45">
+        <span class="hero-band" style="left:38.6%;width:26.1%"></span>
+        <span class="hero-marker" style="left:53.9%"><i>pooled/F3 2.51×</i></span>
+        <span class="hero-marker marker-f1" style="left:66.4%"><i>F1 2.86×</i></span>
+        <span class="hero-marker marker-5fold" style="left:87.5%"><i>5-fold 3.45×</i></span>
+      </div>
+      <p class="hero-scale-labels"><span>1×</span><span>2×</span><span>3×</span></p>
+      <p class="hero-note">Pooled 2.51× is not proof alone — folds + worse 5-fold shown.</p>
+    </article>
+    <article class="hero-card hero-odds">
+      <h2>ODDS — WALK-FORWARD AUC · HIGHER IS BETTER</h2>
+      <p class="hero-big">0.7909 <span>vs ~0.80 CLASS</span></p>
+      <p class="hero-sub">Rank614 WF AUC, just under the ~0.80 class line</p>
+      <div class="hero-scale" role="img" aria-label="AUC scale 0.50 to 0.90: walk-forward 0.7909, class line about 0.80, blind 0.8548">
+        <span class="hero-fill" style="width:72.7%"></span>
+        <span class="hero-class" style="left:75%"><i>class ~0.80</i></span>
+        <span class="hero-marker marker-blind" style="left:88.7%"><i>blind 0.8548</i></span>
+        <span class="hero-wf" style="left:72.7%"><i>WF 0.7909</i></span>
+      </div>
+      <p class="hero-scale-labels"><span>0.50</span><span></span><span></span></p>
+      <p class="hero-note hero-note-ink">WF Brier 0.1959 · all758 transparency 0.7900 / 0.7589</p>
+    </article>
+  </section>
   <div class="accounting" id="accounting"></div>
   <div class="integrity" id="integrityStrip" role="note"></div>
 
   <div class="panels panels-top dossier">
     <article class="panel claim-panel">
       <h2>THE CLAIM</h2>
-      <p>198 pre-token protocols ranked by EV (gross implied × launch odds), odds from an logit-averaged name-token + category-chain ensemble. Held-out rank614 blind <strong>0.8548</strong>, walk-forward AUC <strong>0.7909</strong>, WF Brier <strong>0.1959</strong>, WF value miss <strong>2.51×</strong> (n=51).</p>
+      <p>198 pre-token protocols ranked by EV (gross implied × launch odds), odds from an logit-averaged name-token + category-chain ensemble. Held-out rank614 blind <strong>0.8548</strong>, walk-forward AUC <strong>0.7909</strong> vs the ~0.80 class, WF Brier <strong>0.1959</strong>, top-10 WF value-miss band <strong>×2.08–×2.81</strong> (pooled 2.51×, n=51 — not proof alone).</p>
     </article>
     <article class="panel counter-panel">
       <h2>COUNTER-EVIDENCE</h2>
@@ -93,7 +120,8 @@
       <p>Blind AUC rank614 (60/40 × 10): <strong>0.8548</strong><br>
       Walk-forward AUC, embargoed: <strong>0.7909</strong><br>
       WF Brier after train-only recalibration: <strong>0.1959</strong> (was 0.2547)<br>
-      WF value miss, median symmetric: <strong>2.51×</strong> (n=51 priced live)<br>
+      Top-10 WF value-miss band: <strong>×2.08–×2.81</strong><br>
+      WF value miss pooled/F3: <strong>2.51×</strong> · F1 <strong>2.86×</strong> (n=51 priced live)<br>
       5-fold value miss: <strong>3.45×</strong> · old median price WF miss 5.26×<br>
       Placebo, permuted labels: <strong>0.5220 rejected</strong></p>
       <p class="fine">All758 transparency: blind 0.7900 / walk-forward 0.7589. The ensemble was selected on the same locked splits — no untouched holdout.</p>
@@ -165,7 +193,7 @@
     <div class="table-wrap">
       <table id="boardTable">
         <thead><tr>
-          <th class="num">#</th><th>Protocol</th><th>Category</th>
+          <th class="num">#</th><th>Protocol</th><th>Status</th><th>Category</th>
           <th class="num">TVL</th><th class="num">Gross implied</th><th>Odds</th>
           <th class="num">Expected (EV)</th><th class="num">P25–P75</th>
           <th class="num">Rank range</th><th>Verdict</th><th class="num">Farm net</th>

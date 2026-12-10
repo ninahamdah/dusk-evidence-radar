@@ -150,9 +150,11 @@ if (typeof document !== "undefined" && typeof window !== "undefined" && window.R
 
     $("mastStats").innerHTML =
       "<div><b>" + A.ranked + "</b><span>ranked</span></div>" +
-      "<div><b>" + A.watchlist_ranked + "/" + A.watchlist_total + "</b><span>watchlist</span></div>" +
+      "<div><b>" + A.watchlist_ranked + "/" + A.watchlist_total + "</b><span>watchlist ranked</span></div>" +
       "<div><b>" + A.total + "</b><span>protocols read</span></div>" +
-      "<div><b>" + M.as_of + "</b><span>snapshot</span></div>";
+      "<div><b>" + A.live_set_aside + "</b><span>live · set aside</span></div>" +
+      "<div><b>" + M.validation.blind_auc.toFixed(4) + "</b><span>rank614 blind AUC</span></div>" +
+      "<div><b>" + M.validation.walk_forward_auc.toFixed(4) + "</b><span>rank614 walk-fwd AUC</span></div>";
     $("integrityStrip").textContent =
       "Integrity: " + A.ranked + "/" + A.ranked + " ranked rows recomputed · ledger " + A.total + "/" + A.total +
       " named · watchlist " + A.watchlist_ranked + "/" + A.watchlist_total + " · " + A.live_set_aside +
@@ -202,17 +204,24 @@ if (typeof document !== "undefined" && typeof window !== "undefined" && window.R
       state.page = pg.page;
       $("boardBody").innerHTML = pg.items.map(function (r) {
         var f = computeFarm(r, state);
+        var oddsPct = Math.round(r.odds * 100);
         return '<tr data-slug="' + esc(r.slug) + '"' + (r.slug === selectedSlug ? ' class="selected"' : "") + ">" +
-          '<td class="rank">' + r.rank + "</td>" +
-          '<td><span class="pname">' + esc(r.name) + '</span><br><span class="slug">' + esc(r.slug) + "</span></td>" +
-          "<td>" + (r.watchlist ? '<span class="badge watch">WATCHLIST</span>' : '<span class="badge ranked">RANKED</span>') + "</td>" +
-          "<td>" + esc(r.category) + "</td>" +
-          '<td class="chain">' + esc(r.chains.join(", ")) + "</td>" +
+          '<td class="num rank">' + r.rank + "</td>" +
+          '<td><span class="pname">' + esc(r.name) + "</span> " +
+          (r.watchlist ? '<span class="badge watch">WATCHLIST</span>' : '<span class="badge ranked">RANKED</span>') +
+          '<span class="sub"><span class="slug">' + esc(r.slug) + '</span> · <span class="chain">' +
+          esc(r.chains.join(", ")) + "</span></span></td>" +
+          '<td class="cat">' + esc(r.category) + "</td>" +
           '<td class="num">' + money(r.tvl_usd) + "</td>" +
           '<td class="num"><strong>' + money(r.implied_value_usd) + "</strong></td>" +
-          '<td class="num">' + Math.round(r.odds * 100) + "%</td>" +
-          '<td class="num">$' + f.netHour.toFixed(2) + "</td>" +
-          '<td><span class="verdict ' + verdictClass(f.verdict) + '">' + f.verdict + "</span></td></tr>";
+          '<td class="odds-cell">' + oddsPct + '%<span class="odds-bar" aria-hidden="true"><i style="width:' +
+          Math.max(0, Math.min(100, oddsPct)) + '%"></i></span></td>' +
+          '<td class="num">' + money(r.implied_value_usd * r.odds) + "</td>" +
+          '<td class="num">' + money(r.scenario_low_usd) + "–" + money(r.scenario_high_usd) + "</td>" +
+          '<td class="num">' + r.rank_p10 + "–" + r.rank_p90 + "</td>" +
+          '<td><span class="verdict ' + verdictClass(f.verdict) + '">' + f.verdict + "</span></td>" +
+          '<td class="num"><strong>$' + f.netHour.toFixed(2) + '/h</strong><span class="sub">net ' +
+          money(f.net) + "</span></td></tr>";
       }).join("");
       $("boardEmpty").hidden = filtered.length > 0;
       var pagerHtml =

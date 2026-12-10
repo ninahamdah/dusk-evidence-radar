@@ -1,7 +1,6 @@
-Dusk Evidence Radar feature tests — run 2026-12-10T22:13:57Z after revision4 integration (four-model odds + Huber value, no growth)
-PASS deterministic board.json — 594166 bytes
-PASS deterministic data.js — 789856 bytes
-PASS deterministic dossier.json — 1071271 bytes
+PASS deterministic board.json — 594210 bytes
+PASS deterministic data.js — 789900 bytes
+PASS deterministic dossier.json — 1009381 bytes
 PASS board has 198 rows — 198
 PASS ranks are exactly 1..198
 PASS implied values positive integers
@@ -20,9 +19,9 @@ PASS validation numbers are ours (rank614 gate + all758 transparency)
 PASS farm plan 8-10 costed steps
 PASS bootstrap rank ranges present
 PASS integrity + slug representation notes in meta
-PASS dashboard source under 60KB — 53597 bytes
+PASS dashboard source under 60KB — 54079 bytes
 PASS no http/https in dashboard attrs/css/imports
-PASS 3 screenshots, each <=512KiB — 01-board.png:158864 02-detail.png:188197 03-filtered.png:413914
+PASS 3 screenshots, each <=512KiB — 01-board.png:148924 02-detail.png:189571 03-filtered.png:375701
 PASS 1 tabs present in markup
 PASS 2 chips counts sum to board — {"all":198,"Farm now":14,"Marginal":27,"Skip":157}
 PASS 2 chip filter Farm now — 14

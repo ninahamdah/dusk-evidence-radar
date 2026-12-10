@@ -740,3 +740,27 @@ Average A = 74.5/10 = 7.45/10 (gate 7.0 met in this panel).
 Average B = 41.5/10 = 4.15/10 — BELOW gate 7.0.
 Weakest axes vs top 1-3: odds held-out (WF 0.7952 under ~0.80),
 visual polish (dense cover), farm selectivity. NOT LOLOS; do not submit.
+
+## Revision 5 visual/farm/holdout duel (2026-12-11)
+Candidate: model unchanged (four-model blind 0.8603 WF 0.7952 Brier
+0.2013) after one pre-declared relational-feature candidate was rejected
+on fresh-partition holdout (won random hash 0.8959->0.9016, lost temporal
+0.8370->0.7860 and official WF 0.7952->0.7872); decluttered cover (64px
+hero, counts 24px, single-line rows, no cover text under 13px); farm
+selectivity tiers (14 Farm now, 8 strong, stress gross/2.47 -> 4,
+0/40 watchlist clears $25/h); tests 71/71. 10 independent judges, cover
+image + facts vs recorded opponent profiles, same 10 criteria order.
+R01 A [1,1,0.5,0.5,1,1,1,1,0.5,0.5]=8.0 B [0.5,0.5,0,0,0.5,1,0.5,1,0.5,0.5]=5.0
+R02 A [1,1,0,0,0.5,1,1,1,0.5,1]=7.0 B [0.5,0.5,0,0,0.5,1,0.5,0.5,0,0.5]=4.0
+R03 A [1,0.5,0.5,0.5,0.5,1,0.5,1,0.5,1]=7.0 B [1,0.5,0,0,0.5,0.5,0.5,0.5,0.5,1]=5.0
+R04 A [0.5,1,0.5,0.5,0.5,1,1,1,0.5,1]=7.5 B [0.5,0.5,0,0,0.5,0.5,0.5,0.5,0.5,0.5]=4.0
+R05 A [1,1,0.5,0.5,0.5,1,0.5,1,0.5,1]=7.5 B [0.5,0.5,0.5,0,0.5,0.5,0.5,0.5,0.5,0.5]=4.5
+R06 A [1,1,0.5,0.5,0.5,1,1,1,0.5,0.5]=7.5 B [0.5,0.5,0,0,0.5,0.5,0.5,0.5,0.5,0.5]=4.0
+R07 A [1,1,0.5,0.5,0.5,1,0.5,1,0.5,1]=7.5 B [0.5,0.5,0,0,0.5,0.5,0.5,0.5,0,1]=4.0
+R08 A [1,1,0.5,0,0.5,1,0.5,1,0.5,1]=7.5 B [0.5,0.5,0,0,0.5,1,0.5,0.5,0,0.5]=4.0
+R09 A [1,1,0.5,0,0.5,1,1,1,0.5,1]=7.5 B [0.5,0.5,0,0,0.5,1,0.5,1,0,0.5]=4.5
+R10 A [1,1,0.5,0.5,1,1,0.5,0.5,0.5,1]=7.5 B [0.5,0.5,0,0,0.5,1,0.5,0.5,0,0.5]=4.0
+Average A = 74.5/10 = 7.45/10 (gate 7.0 met in this panel).
+Average B = 43.0/10 = 4.30/10 — BELOW gate 7.0 (up from 4.15).
+Weakest axes vs top 1-3: odds held-out (WF 0.7952 under ~0.80),
+value evidence, visual still below top polish. NOT LOLOS; do not submit.

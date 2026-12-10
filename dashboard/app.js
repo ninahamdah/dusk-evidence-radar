@@ -161,14 +161,14 @@ if (typeof document !== "undefined" && typeof window !== "undefined" && window.R
       "Integrity: " + A.ranked + "/" + A.ranked + " ranked rows recomputed · ledger " + A.total + "/" + A.total +
       " named · watchlist " + A.watchlist_ranked + "/" + A.watchlist_total + " · " + A.live_set_aside +
       " live set aside · " + A.pre_token_not_ranked + " never ranked · placebo AUC " + M.validation.placebo_auc +
-      " rejected · ~96 variants tried on locked splits, no untouched holdout · snapshot " + M.as_of + ", deterministic.";
+      " rejected · ~180+ variants tried on locked splits, no untouched holdout · snapshot " + M.as_of + ", deterministic.";
     $("valueModelText").textContent =
-      "Gross implied is a ridge-fitted size curve: log10(mcap/TVL) on log10 TVL (centred, squared), listing age, " +
-      "7-day growth and shrunk category intercepts, fitted on priced live protocols. Walk-forward value miss " +
+      "Gross implied is a Huber ridge-fitted size curve: log10(mcap/TVL) on log10 TVL (centred, squared), listing age " +
+      "and shrunk category intercepts, no growth feature, fitted on priced live protocols. Walk-forward value miss " +
       M.validation.wf_value_miss + "x median on " + M.validation.wf_value_miss_n + " priced-live test rows (5-fold " +
       M.validation.five_fold_value_miss + "x). implied_value_usd deposited is the odds-weighted EV, so the ranked board is non-increasing in it.";
     $("oddsText").textContent =
-      "Equal-weight ensemble on rank614: interact base (pruned + relational logits + era interactions) plus name-token rates in model B and category-by-chain rates in model C; the listing-cohort model was dropped because it hurt walk-forward. " +
+      "Equal-weight four-model logit-average ensemble on rank614: token + catchain (interact base plus name-token / category-by-chain rates), view1 pruned logit alone, and both (interact base plus both rate tails); the listing-cohort model was dropped because it hurt walk-forward. " +
       "Odds are intercept-recalibrated train-only (inner-OOF logit shift); WF Brier " + M.validation.walk_forward_brier + ". All758 is transparency. Rank is by EV = gross x odds.";
 
     var pct = function (n) { return (100 * n / A.total).toFixed(1) + "%"; };

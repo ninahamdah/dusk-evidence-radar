@@ -169,7 +169,7 @@ footer{margin-top:14px;color:var(--muted);font-size:13px}
 .hero-marker,.hero-class,.hero-wf{position:absolute;top:-8px;width:4px;height:34px;background:var(--ink);border-radius:2px}
 .hero-marker i,.hero-class i,.hero-wf i{position:absolute;bottom:38px;left:50%;transform:translateX(-50%);
   font-style:normal;font-size:14px;font-weight:800;white-space:nowrap;color:var(--ink)}
-.marker-f1{background:var(--amber)} .marker-f1 i{color:var(--amber)}
+.marker-f1{background:var(--amber)} .marker-f1 i{color:var(--amber);bottom:auto;top:38px}
 .marker-5fold{background:var(--rose)} .marker-5fold i{color:var(--rose)}
 .marker-blind{background:var(--amber);border-radius:50%;width:14px;height:14px;top:2px;margin-left:-5px}
 .marker-blind i{color:var(--amber);bottom:24px}
@@ -178,7 +178,7 @@ footer{margin-top:14px;color:var(--muted);font-size:13px}
 .hero-wf{background:transparent;width:0}
 .hero-wf i{color:var(--teal);transform:translateX(-110%)}
 .hero-scale-labels{display:flex;justify-content:space-between;color:var(--muted);
-  font-size:13px;font-weight:700;margin:26px 0 4px}
+  font-size:13px;font-weight:700;margin:54px 0 4px}
 .hero-note{font-size:15px;font-weight:800;color:var(--amber);margin:0}
 .hero-note-ink{color:var(--ink)}
 .status-cell{white-space:nowrap}

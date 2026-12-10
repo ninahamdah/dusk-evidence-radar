@@ -160,6 +160,18 @@ check("12 pagination 20/page with range + clamping",
   pg1.items.length === 20 && pg1.from === 1 && pg1.to === 20 && pg1.pages === 10 &&
   pg2.from === 21 && pgLast.page === 10 && pgLast.to === 198,
   `page1 ${pg1.from}-${pg1.to}, pages ${pg1.pages}, last ${pgLast.from}-${pgLast.to}`);
+// All means the whole board is reachable: walking Next through every page
+// of each chip must visit every filtered row exactly once (198 = 9x20 + 18).
+for (const chip of ["all", "Farm now", "Marginal", "Skip"]) {
+  const set = app.sortRows(app.filterRows(rows, { ...S, chip }), S);
+  const seen = [];
+  const pages = app.paginate(set, 1).pages;
+  for (let p = 1; p <= pages; p++) seen.push(...app.paginate(set, p).items.map((r) => r.rank));
+  check(`12 chip ${chip}: all ${set.length} rows reachable via Next/Previous`,
+    seen.length === set.length && new Set(seen).size === set.length &&
+    (chip !== "all" || (pages === 10 && app.paginate(set, 10).items.length === 18)),
+    `${set.length} rows, ${pages} pages, last ${app.paginate(set, pages).items.length}`);
+}
 check("12 pager markup top+bottom, Previous/Next + Page X of Y",
   dashText.includes('data-pager="top"') && dashText.includes('data-pager="bottom"') &&
   dashText.includes("Previous") && dashText.includes("Next") && dashText.includes("Page "));

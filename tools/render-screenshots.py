@@ -414,9 +414,23 @@ def table(d, rows, y, row_h=38):
 
 
 def pager(d, y, showing, page, pages):
-    d.text((M, y), showing, font=font(13, True), fill=INK)
-    text = f"← Previous    Page {page} of {pages}    Next →"
-    d.text((RIGHT, y), text, font=font(13, True), fill=TEAL, anchor="ra")
+    d.text((M, y + 5), showing, font=font(13, True), fill=INK)
+    # Draw the same Previous / Next controls the dashboard wires up, as
+    # buttons, so the screenshot shows the pagination affordance itself.
+    next_box = [RIGHT - 92, y, RIGHT, y + 28]
+    page_text = f"Page {page} of {pages}"
+    page_w = int(d.textlength(page_text, font=font(13, True))) + 24
+    prev_box = [next_box[0] - page_w - 112, y, next_box[0] - page_w - 8, y + 28]
+    prev_fill = MUTED if page <= 1 else TEAL
+    next_fill = MUTED if page >= pages else TEAL
+    d.rounded_rectangle(prev_box, radius=7, fill=PAPER, outline=prev_fill, width=1)
+    d.text(((prev_box[0] + prev_box[2]) // 2, y + 6), "← Previous",
+           font=font(13, True), fill=prev_fill, anchor="ma")
+    d.text((next_box[0] - page_w // 2 - 4, y + 6), page_text,
+           font=font(13, True), fill=INK, anchor="ma")
+    d.rounded_rectangle(next_box, radius=7, fill=PAPER, outline=next_fill, width=1)
+    d.text(((next_box[0] + next_box[2]) // 2, y + 6), "Next →",
+           font=font(13, True), fill=next_fill, anchor="ma")
 
 
 def three_panels(d, y, panels, height=118):
@@ -591,7 +605,9 @@ def campaign_evidence_row(d, y, height=176):
 
 
 def frame_board():
-    img, d = canvas(1162)
+    # Board panel shows a full dashboard page: 20 rows with Previous/Next
+    # controls above and below the table (owner direction, 2026-12-10).
+    img, d = canvas(1732)
     header(d)                                   # dark header
     kpi_row(d, 96)                              # 6 KPI
     accounting_panel(d, 162)                    # accounting, segmented
@@ -604,14 +620,18 @@ def frame_board():
     range_panel()(d, M + 16, 596, RIGHT - M - 32, 662)
     tabs_row(d, 676)                            # tabs
     toolbar(d, 726)                             # toolbar
-    pager(d, 784, f'First 6 of {ACCT["ranked"]} protocols \u00b7 sorted by expected value (EV)',
+    pager(d, 778, f'Showing 1\u201320 of {ACCT["ranked"]} protocols \u00b7 sorted by expected value (EV)',
           1, 10)
-    table(d, ROWS[:6], 812, row_h=46)           # board
-    d.text((M, 1134),
+    table_end = table(d, ROWS[:20], 816, row_h=40)  # board, 20 per page
+    pager(d, table_end + 12,
+          f'Showing 1\u201320 of {ACCT["ranked"]} protocols \u00b7 20 per page', 1, 10)
+    d.text((M, table_end + 56),
            "Expected (EV) = gross \u00d7 odds and is the ranking key. Farm net is yours alone: gross \u00d7 5% drop-share \u00d7 50% eligibility \u00d7 odds "
            "\u00d7 your share of the farmer base, less gas and 4.0%/yr T-bill carry on $10,000 over 12 weeks, per setup + weekly hour.",
            font=font(12), fill=MUTED)
-    img.save(ROOT / "screenshots" / "01-board.png", optimize=True)
+    # 20-row board frame: palette-quantize so the tall frame stays <=512KiB.
+    img.quantize(colors=256, method=Image.MEDIANCUT).save(
+        ROOT / "screenshots" / "01-board.png", optimize=True)
 
 
 def frame_detail():
@@ -737,7 +757,7 @@ def frame_detail():
 
 
 def frame_filtered():
-    img, d = canvas()
+    img, d = canvas(1040)
     header(d)
     kpi_row(d)
     tabs_row(d, 178)
@@ -746,9 +766,9 @@ def frame_filtered():
     filtered.sort(key=lambda r: -farm(r)[0])
     pager(d, 282,
           f'Filtered board — Verdict: Marginal · sorted by net/hour · '
-          f'showing 1–{min(5,len(filtered))} of {len(filtered)}', 1, 1)
-    table(d, filtered[:5], 308, row_h=54)
-    three_panels(d, 628, [
+          f'showing 1–{min(20,len(filtered))} of {len(filtered)} · 20 per page', 1, 1)
+    table(d, filtered[:20], 316, row_h=42)
+    three_panels(d, 740, [
         ("FILTER LOGIC", TEAL, text_panel(
             "Chips, search, category, chain, tier and sort combine; any change "
             f"returns to page 1. Here the Marginal chip leaves {len(filtered)} protocols, "
@@ -762,8 +782,8 @@ def frame_filtered():
             "the full filtered set with gross, odds, ranges and verdict, not "
             "just the rows on this page.")),
     ])
-    evidence_row(d, 758)
-    d.text((M, 848),
+    evidence_row(d, 870)
+    d.text((M, 970),
            f'Verdict counts at the default plan: Farm now {COUNTS["Farm now"]} · '
            f'Marginal {COUNTS["Marginal"]} · Skip {COUNTS["Skip"]} of {ACCT["ranked"]} ranked.',
            font=font(12, True), fill=MUTED)

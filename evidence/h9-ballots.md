@@ -808,3 +808,25 @@ Average B = 58.0/10 = 5.80/10 — BELOW gate 7.0.
 Judges: Aura INSIDE framing + integrity strong; WF under ~0.80,
 value/Brier mid-band not leading, 5-fold 3.44x robustness, EV-top
 rows dominated by Skip/Marginal. NOT LOLOS; do not submit.
+
+## A-D receipt/validation duel (2026-12-11, gas nina 19:52 WIB)
+Visual re-check LOLOS Yuko seq 10948 @ad7faae902a45575670531487cc3b7d5df229ea3
+(4 frames: 01 d35cdd91, 02 MetalX 9d5ede01, 03 ccf13f38, 04 validation
+cb37a4fe). Candidate unchanged model blind 0.8663 WF 0.7973 Brier
+0.1989, value 2.47x/3.44x, Farm 15/25/158, validation frame open,
+tests 74/74. 10 independent judges, same 10 criteria order.
+R01 A[0.5,0.5,0.5,0.5,1,1,1,1,0.5,1]=7.5 B[0.5,0.5,0,0.5,0.5,1,0.5,1,0.5,0.5]=5.5
+R02 A[0.5,1,0,0.5,1,0.5,0.5,1,0.5,0.5]=6.0 B[0.5,0.5,0,0,0.5,0.5,0.5,0.5,0.5,0.5]=4.0
+R03 A[1,0.5,0,0.5,0.5,0.5,0.5,1,0.5,1]=6.0 B[0.5,0.5,0.5,0,0,0.5,0.5,1,0,0.5]=4.0
+R04 A[1,1,0.5,1,1,0.5,0.5,0.5,1,0.5]=7.5 B[0.5,1,0,0.5,0.5,0,0.5,1,0.5,0.5]=5.0
+R05 A[1,0.5,0.5,0.5,1,1,1,1,0.5,1]=8.0 B[0.5,0.5,0,0.5,0.5,1,0.5,1,0,0.5]=5.0
+R06 A[1,0.5,0.5,0.5,0.5,1,1,1,0.5,1]=7.5 B[0.5,0.5,0.5,0.5,0.5,0.5,0.5,1,0,0.5]=5.0
+R07 A[1,1,0.5,1,1,0.5,0.5,1,0.5,1]=8.0 B[1,1,0.5,0,1,0.5,0.5,1,0,1]=6.5
+R08 A[0.5,0.5,0.5,0.5,0.5,1,0.5,1,0.5,0.5]=6.0 B[0.5,0.5,0,0,0.5,0.5,0.5,0.5,0,0.5]=4.0
+R09 A[1,1,0.5,0.5,0.5,1,1,1,0.5,1]=8.0 B[1,0.5,0.5,0.5,0,1,0.5,1,0.5,0.5]=6.0
+R10 A[1,1,0.5,0.5,1,0.5,1,1,0.5,0.5]=7.5 B[0.5,0.5,0,0,0.5,0.5,0.5,1,0.5,0.5]=4.5
+Average A = 72.0/10 = 7.20/10 — above gate 7.0.
+Average B = 49.5/10 = 4.95/10 — BELOW gate 7.0.
+Judges: transparency/open validation/farm strong; WF 0.7973 under
+~0.80, value mid-band 5-fold 3.44x, ~180 variants no untouched
+holdout, dense visual. NOT LOLOS; do not submit.

@@ -410,7 +410,7 @@ if (typeof document !== "undefined" && typeof window !== "undefined" && window.R
        ["Ablation","Blind","WF","Verdict","Four-model|0.8603|0.7952|baseline Brier 0.2013","+DECAYRATE shipped|0.8663|0.7973|Brier 0.1989, fresh hash 0.8621→0.8703, temporal 0.6800→0.7004","Median-logit/relational/clone|down/0.8645/—|0.8000/0.7872/0.764–0.771|REJECTED floor/temporal/leak"]]
       .map(function(t){return "<table><thead><tr>"+t.slice(0,t.length>7?5:4).map(function(h){return "<th>"+h+"</th>"}).join("")+"</tr></thead><tbody>"+
         t.slice(t.length>7?5:4).map(function(r){return "<tr>"+r.split("|").map(function(c){return "<td>"+c+"</td>"}).join("")+"</tr>"}).join("")+"</tbody></table>"}).join("") +
-      '<p class="fine">Fit: Huber δ=1.0 IRLS ×50, 128 priced comps, no growth; mcap/TVL median 0.214 (p25 0.047, p75 1.047); odds 4-model logit avg L2 λ=4.5, train-only recalibration; floor 81/198 at 0.02, median 0.0295; ~180+ variants, no untouched holdout.</p>' +
+      '<p class="fine">Fit: Huber δ=1.0 IRLS ×50, 128 priced comps, no growth; mcap/TVL median 0.214 (p25 0.047, p75 1.047); odds 4-model logit avg L2 λ=4.5, train-only recalibration; floor 81/198 at 0.02, median 0.0295; rev7: 6 candidates failed material gate, model unchanged; 120-slug selection-holdout AUC 0.9069, not pristine (~180 variants).</p>' +
       '<h2 class="view-title">Peer ratios by category</h2><div class="table-wrap tall"><table>' +
       "<thead><tr><th>Category</th><th class='num'>Priced peers</th><th class='num'>Median mcap/TVL</th><th>Pricing basis</th><th class='num'>Category live-rate</th></tr></thead><tbody>" +
       D.peer_table.map(function (r) {

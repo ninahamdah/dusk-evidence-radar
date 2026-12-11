@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: MIT
-"""Render the three Dusk Evidence Radar screenshots from generated board data.
+"""Render the four Dusk Evidence Radar screenshots from generated board data.
 
 A bright cream "evidence sheet" layout (campaign system) drawn with PIL. The
 board frame is concise: dark header, one big value+odds evidence panel
@@ -726,7 +726,7 @@ def receipt_panel(d, y, height=168):
            font=font(16, True), fill=MUTED)
     # four KPI cards, full: number + context + mini-bar share/band position
     kpis = [
-        (f'{VAL["blind_auc"]:.4f}', "BLIND AUC", "rank614 60/40 \u00d710", VAL["blind_auc"]),
+        (f'{VAL["blind_auc"]:.4f}', "BLIND AUC", "rank614 \u00b7 60/40 split \u00d710 folds", VAL["blind_auc"]),
         (f'{VAL["walk_forward_auc"]:.4f}', "WALK-FWD AUC", "just under class ~0.80", VAL["walk_forward_auc"]),
         ("2.47\u00d7", "VALUE MISS", "INSIDE top \u00d72.08\u2013\u00d72.81", 0.62),
         (f'{VAL["walk_forward_brier"]:.4f}', "WF BRIER", "INSIDE top 0.168\u20130.227", 0.49),
@@ -743,12 +743,12 @@ def receipt_panel(d, y, height=168):
         x += w + 10
 
 
-def evidence_strip(d, y, height=104):
+def evidence_strip(d, y, height=116):
     """02 EVIDENCE: three literal band comparisons, high-contrast labels."""
     card(d, [M, y, RIGHT, y + height], fill=PAPER, outline=VIOLET, radius=14)
     d.rectangle([M, y + 12, M + 6, y + height - 12], fill=VIOLET)
     label(d, M + 20, y + 10, "02 \u00b7 AURA BAND \u2014 OUR HELD-OUT NUMBERS vs TOP-10 BAND", VIOLET, size=16)
-    d.text((RIGHT - 20, y + 12), "drawn to scale \u00b7 per-fold + placebo in frame 2 / VALIDATION",
+    d.text((RIGHT - 20, y + 12), "drawn to scale \u00b7 per-fold + ablation + placebo open in frame 4 / VALIDATION",
            font=font(13, True), fill=MUTED, anchor="ra")
     cols = [
         ("VALUE MISS  2.47\u00d7  INSIDE", "top \u00d72.08\u2013\u00d72.81 \u00b7 F1 2.40\u00d7 \u00b7 5-fold 3.44\u00d7", 1.0, 3.8, 2.08, 2.81, 2.47),
@@ -763,6 +763,10 @@ def evidence_strip(d, y, height=104):
         d.rounded_rectangle([x, y + 82, x + w, y + 94], radius=6, fill=LINE)
         d.rounded_rectangle([vx(blo), y + 82, vx(bhi), y + 94], radius=6, fill=TEAL)
         d.line([vx(ours), y + 76, vx(ours), y + 100], fill=INK, width=5)
+        lo_t = f"{lo:g}\u00d7" if hi > 1 else f"{lo:.2f}"
+        hi_t = f"{hi:g}\u00d7" if hi > 1 else f"{hi:.2f}"
+        d.text((x, y + 97), lo_t, font=font(11, True), fill=MUTED)
+        d.text((x + w, y + 97), hi_t, font=font(11, True), fill=MUTED, anchor="ra")
         x += w + 24
 
 
@@ -779,7 +783,7 @@ def summary_strip(d, y, height=64):
     d.text((RIGHT - 18, y + 6), counts, font=font(24, True), fill=TEAL,
            anchor="ra")
     line2 = ("$10k / 12-week plan \u00b7 Farm now \u2265 $25/h \u00b7 Marginal \u2265 $0/h \u00b7 "
-             f'all758 transparency {VAL["all758_blind_auc"]:.4f} / '
+             f'all-758 transparency {VAL["all758_blind_auc"]:.4f} / '
              f'{VAL["all758_walk_forward_auc"]:.4f} \u00b7 placebo {VAL["placebo_auc"]:.4f} rejected')
     d.text((M + 18, y + 40), line2, font=fit(d, line2, RIGHT - M - 36, 16, True),
            fill=MUTED)
@@ -795,37 +799,37 @@ def frame_board():
     img, d = canvas(1440)
     header(d)                                   # masthead: title + 1-line verdict
     receipt_panel(d, 100, height=168)           # 01 hero Farm now + 4 KPI
-    evidence_strip(d, 276, height=104)          # 02 Aura band, 3 comparisons
-    label(d, M, 388, "03 \u00b7 COVER \u2014 ALL 15 FARM NOW, # = EV RANK", TEAL, size=16)
-    d.text((RIGHT, 390),
+    evidence_strip(d, 276, height=116)          # 02 Aura band, 3 comparisons
+    label(d, M, 400, "03 \u00b7 COVER \u2014 ALL 15 FARM NOW, # = EV RANK", TEAL, size=16)
+    d.text((RIGHT, 402),
            f'198 ranked \u00b7 40/40 watchlist \u00b7 758 read \u00b7 Marginal {COUNTS["Marginal"]} \u00b7 Skip {COUNTS["Skip"]} (one line below)',
            font=font(14, True), fill=MUTED, anchor="ra")
-    toolbar(d, 412, active_chip="Farm now", sort="Net / hour")          # chips + filters, sort disclosed
-    pager(d, 464, "Cover: all 15 Farm now sorted by net/h \u00b7 full board All 198, 20/page (EV sort in menu)",
-          1, 10)
+    toolbar(d, 424, active_chip="Farm now", sort="Net / hour")          # chips + filters, sort disclosed
+    pager(d, 476, "Cover: all 15 Farm now sorted by net/h \u00b7 Page 1 of 1 \u00b7 full board All 198, 20/page (EV sort in menu)",
+          1, 1)
     action_rows = sorted([r for r in ROWS if farm(r)[1] == "Farm now"], key=lambda r: -farm(r)[0])
-    table_end = table(d, action_rows, 496, row_h=48)  # cover: 15 Farm now pure
+    table_end = table(d, action_rows, 508, row_h=48)  # cover: 15 Farm now pure
     pager(d, table_end + 6,
           "Full board: All 198 \u00b7 20 per page \u00b7 Previous/Next reach every row",
           1, 10)
     label(d, M, table_end + 40, "04 \u00b7 READING THIS COVER", TEAL, size=14)
     para(d, M, table_end + 62,
-         f'Marginal: {COUNTS["Marginal"]} \u00b7 Skip: {COUNTS["Skip"]} tokens \u2014 in the full board (All chip, Next pages), not on this cover. '
+         f'Marginal: {COUNTS["Marginal"]} \u00b7 Skip: {COUNTS["Skip"]} protocols \u2014 in the full board (All chip, Next pages), not on this cover. '
          "Expected (EV) = gross \u00d7 odds; # is the EV rank. STATUS is watchlist vs ranked; "
          "VERDICT is the farm call. Farm net = gross \u00d7 5% drop-share \u00d7 50% eligibility \u00d7 odds "
          "\u00d7 your share of the farmer base, less gas and 4.0%/yr T-bill carry on $10,000 / 12 weeks. "
-         f'all758 transparency {VAL["all758_blind_auc"]:.4f} / {VAL["all758_walk_forward_auc"]:.4f} \u00b7 '
+         f'all-758 transparency {VAL["all758_blind_auc"]:.4f} / {VAL["all758_walk_forward_auc"]:.4f} \u00b7 '
          f'placebo {VAL["placebo_auc"]:.4f} rejected \u00b7 0/40 watchlist \u2265 $25/h.',
-         font(15), RIGHT - M, fill=MUTED, leading=19, max_y=1432)
+         font(16, True), RIGHT - M, fill=INK, leading=20, max_y=1432)
     # 20-row board frame: palette-quantize so the tall frame stays <=512KiB.
     img.quantize(colors=256, method=Image.MEDIANCUT).save(
         ROOT / "screenshots" / "01-board.png", optimize=True)
 
 def frame_detail():
-    img, d = canvas()
+    img, d = canvas(980)
     header(d)
     kpi_row(d)
-    r = next(r for r in ROWS if r["watchlist"])
+    r = max(ROWS, key=lambda r: farm(r)[0])  # detail = top Farm row (Yuko 10734 B)
     net_hour, verdict, gross, hours = farm(r)
     card(d, [M, 178, RIGHT, 264])
     title = f'#{r["rank"]}  {r["name"]}'
@@ -835,12 +839,12 @@ def frame_detail():
     d.text((RIGHT - 20, 196),
            f'odds {r["odds"] * 100:.1f}% · rank p10 {r["rank_p10"]} – p90 {r["rank_p90"]}',
            font=font(14, True), fill=TEAL, anchor="ra")
-    sub = (f'{r["slug"]} · {r["category"]} · WATCHLIST · {", ".join(r["chains"])} · '
+    sub = (f'{r["slug"]} · {r["category"]} · {r["status"].upper()} · {", ".join(r["chains"])} · '
            f'listed {r["listed_at"]} ({r["age_days"]} days before the snapshot)')
     para(d, M + 20, 230, sub, font(12, mono=True), RIGHT - M - 40,
          fill=MUTED, leading=16, max_y=262)
 
-    y, height = 276, 452
+    y, height = 276, 512
     widths = [430, 458, 468]
     # Scenario and price inputs.
     x = M
@@ -851,7 +855,7 @@ def frame_detail():
             ("High scenario (peer p75 × 1.15)", money(r["scenario_high_usd"])),
             ("TVL at snapshot", money(r["tvl_usd"])),
             ("7-day TVL change", f'{r["change_7d"]:+.2f}%'),
-            ("Peer ratio (Huber, no growth)", f'{r["peer_ratio"]} \u00b7 {r["peer_n"]} peers'),
+            ("Peer ratio (Huber, no growth)", f'{r["peer_ratio"]} \u00b7 {r["peer_n"]} peer' + ("" if r["peer_n"] == 1 else "s")),
             ("Maturity / growth adjustment", f'×{r["adjustment"]}'),
             ("Launch odds", f'{r["odds"] * 100:.1f}%'),
             ("Category live-token rate", f'{r["cat_live_rate"] * 100:.1f}%')]
@@ -863,10 +867,10 @@ def frame_detail():
         ry += 34
     lo, base, hi = r["scenario_low_usd"], r["gross_implied_value_usd"], r["scenario_high_usd"]
     ry += 14
-    d.text((x + 18, ry), "Where the base case sits in its range",
+    d.text((x + 18, ry), "Where the base case sits in its range (log scale)",
            font=font(12, True), fill=MUTED)
     d.line([x + 18, ry + 34, x + widths[0] - 18, ry + 34], fill=LINE, width=8)
-    frac = (base - lo) / max(hi - lo, 1)
+    frac = (math.log10(base) - math.log10(lo)) / max(math.log10(hi) - math.log10(lo), 1e-9)  # log scale, labelled above
     cx = x + 18 + (widths[0] - 36) * frac
     d.ellipse([cx - 9, ry + 25, cx + 9, ry + 43], fill=ORANGE)
     d.text((x + 18, ry + 52), money(lo), font=font(12), fill=MUTED)
@@ -911,31 +915,16 @@ def frame_detail():
     x += widths[1] + 10
     card(d, [x, y, x + widths[2], y + height])
     label(d, x + 18, y + 14, "WEEKLY FARM PLAN", TEAL)
-    steps = [
-        "Open the protocol's official app from its own docs; check the domain twice "
-        "and use a fresh wallet with a small test amount plus gas.",
-        "Rehearse at test size first: make one small deposit, confirm the position "
-        "shows up, and only then think about scaling.",
-        "Deploy in two tranches a week apart, never past your plan cap, and note "
-        "amounts, dates and transaction hashes as you go.",
-        "Each week, do one small genuine action and re-read the vault's collateral; "
-        "never chase volume with leverage or borrowed size.",
-        "Review every two weeks. If TVL falls sharply, withdrawals pause, or your "
-        "net/hour drops under $0/h, unwind and stop.",
-        "Keep a cost ledger from day one and revoke stale approvals monthly; a "
-        "points balance is not worth a drained wallet.",
-        "At the end of the horizon, withdraw in two tranches, claim anything "
-        "owed, and write down what the farm actually earned per hour.",
-    ]
+    steps = r["farm_steps"][:5] + [r["farm_steps"][-1]]  # 6 of 8 shown; full plan in dossier  # own costed steps: amounts, gas, minutes
     ry = y + 44
     for i, step in enumerate(steps, 1):
         d.ellipse([x + 18, ry, x + 42, ry + 24], fill=ORANGE)
         d.text((x + 30, ry + 4), str(i), font=font(13, True), fill=(24, 18, 6), anchor="ma")
-        ry = para(d, x + 54, ry, step, font(13), widths[2] - 72,
-                  leading=18, max_y=y + height - 8) + 14
+        ry = para(d, x + 54, ry, step, font(12), widths[2] - 72,
+                  leading=16, max_y=y + height - 8) + 10
 
-    evidence_row(d, 740)
-    d.text((M, 832),
+    evidence_row(d, 800)
+    d.text((M, 892),
            "Detail view: P25–P75 scenario, rank range, expected EV (gross × odds), "
            "farm net and verdict are the same "
            "numbers as the board row — nothing is re-estimated for this page.",
@@ -978,11 +967,98 @@ def frame_filtered():
     img.save(ROOT / "screenshots" / "03-filtered.png", optimize=True)
 
 
+
+def frame_validation():
+    """Frame 4: held-out evidence OPEN (Yuko 10734 A) - per-fold WF table,
+    ablation/variant table and fit quality, not behind a tab."""
+    img, d = canvas(1010)
+    header(d)
+    tabs_row(d, 102, active="Model & validation")
+    label(d, M, 156, "VALIDATION \u2014 HELD-OUT EVIDENCE, OPEN (NOT BEHIND A TAB)", VIOLET, size=17)
+    d.text((RIGHT, 158), "rank614 gate universe \u00b7 all-758 transparency \u00b7 ~180+ variants, no untouched holdout",
+           font=font(13, True), fill=MUTED, anchor="ra")
+    def table_card(x, y, w, title, accent, heads, rows, colx, row_h=30):
+        h = 44 + row_h * (len(rows) + 1) + 10
+        card(d, [x, y, x + w, y + h])
+        label(d, x + 16, y + 12, title, accent, size=14)
+        ry = y + 40
+        d.rounded_rectangle([x + 12, ry, x + w - 12, ry + 28], radius=7, fill=DARK)
+        for cx, head in zip(colx, heads):
+            d.text((x + cx, ry + 7), head, font=font(12, True), fill=ORANGE,
+                   anchor="ra" if cx > 60 else "la")
+        ry += 28
+        for i, row in enumerate(rows):
+            if i % 2:
+                d.rectangle([x + 12, ry, x + w - 12, ry + row_h], fill=PAPER2)
+            for cx, cell in zip(colx, row):
+                bold = cell.startswith("*")
+                d.text((x + cx, ry + 6), cell.lstrip("*"),
+                       font=fit(d, cell.lstrip("*"), 300, 14, bold), fill=INK,
+                       anchor="ra" if cx > 60 else "la")
+            d.line([x + 12, ry + row_h, x + w - 12, ry + row_h], fill=LINE)
+            ry += row_h
+        return y + h
+    # Left: per-fold WF odds + value
+    y1 = table_card(M, 188, 680, "PER-FOLD WALK-FORWARD \u2014 ODDS (expanding, 10-day embargo)", TEAL,
+        ["Fold", "Train", "Test", "Pos/Neg", "AUC", "Brier"],
+        [["F1", "147", "109", "77/32", "0.7565", "0.1999"],
+         ["F2", "256", "1", "1/0", "\u2014 (n=1)", "0.1451"],
+         ["F3", "259", "259", "113/146", "0.7812", "0.1986"],
+         ["*Pooled", "", "*369", "", "*0.7973", "*0.1989"],
+         ["Blind 60/40 \u00d710", "~367", "~247", "", "0.8663 \u00b10.0152", "0.1361"],
+         ["all-758 pooled", "", "", "", "0.7550", "0.1994"],
+         ["Placebo (labels permuted)", "", "", "", "0.4752 rejected", "0.2821"]],
+        [28, 300, 390, 500, 590, 652])
+    y2 = table_card(M, y1 + 14, 680, "PER-FOLD WALK-FORWARD \u2014 VALUE MISS (median symmetric ratio)", ORANGE,
+        ["Fold", "n", "Miss", "Note"],
+        [["F1", "20", "2.40\u00d7", "train-only Huber fit"],
+         ["F3", "31", "2.47\u00d7", "F2: no priced-live test row"],
+         ["*Pooled F1+F3", "*51", "*2.47\u00d7", "*mean |log10 err| 0.6796"],
+         ["5-fold", "128", "3.44\u00d7", "worse \u2014 reported"],
+         ["Random 5-fold", "128", "3.82\u00d7", "worse than prior 3.73\u00d7"],
+         ["Old category-median", "51", "5.26\u00d7", "same rows, for scale"]],
+        [28, 300, 400, 652])
+    # Right: ablation + fit quality
+    x = M + 694; w = RIGHT - x
+    y3 = table_card(x, 188, w, "ABLATION \u2014 BLIND / WF AUC / WF BRIER", VIOLET,
+        ["Variant", "Blind", "WF", "Verdict"],
+        [["Four-model ensemble", "0.8603", "0.7952", "baseline"],
+         ["*+ DECAYRATE (shipped)", "*0.8663", "*0.7973", "*Brier 0.2013\u21920.1989"],
+         ["Fresh hash partition", "0.8621\u21920.8703", "", "10/10 reps up"],
+         ["Fresh temporal cut", "", "0.6800\u21920.7004", "same rows, re-partition"],
+         ["Median-logit candidate", "down", "0.8000", "REJECTED floor 128"],
+         ["Relational rev5 candidate", "0.8645", "0.7872", "REJECTED temporal loss"],
+         ["Clone-similarity", "", "0.764\u20130.771", "REJECTED self-match leak"],
+         ["Lambda 2 / lambda 8", "0.858/0.862", "0.803/0.789", "REJECTED board collapse"]],
+        [28, 360, 470, 652], row_h=30)
+    y4 = table_card(x, y3 + 14, w, "FIT QUALITY \u2014 VALUE + ODDS", TEAL,
+        ["Item", "Value"],
+        [["Value fit", "Huber \u03b4=1.0 IRLS \u00d750, no growth"],
+         ["Priced live comps fitted", "128 protocols"],
+         ["Global mcap/TVL ratio", "median 0.214 \u00b7 p25 0.047 \u00b7 p75 1.047"],
+         ["Odds ensemble", "4-model logit average, L2 \u03bb=4.5"],
+         ["Recalibration", "train-only inner-OOF shift"],
+         ["Board odds floor", "81/198 at 0.02 \u00b7 median 0.0295"],
+         ["Selection disclosure", "~180+ variants, locked splits"]],
+        [28, 652], row_h=30)
+    yb = max(y2, y4) + 16
+    card(d, [M, yb, RIGHT, yb + 92], fill=ORANGE_BG, outline=ORANGE)
+    label(d, M + 16, yb + 10, "READ THIS HONESTLY", ORANGE, size=14)
+    para(d, M + 16, yb + 32,
+         "WF AUC 0.7973 is INSIDE the top-10 band (~0.78\u20130.84) but still UNDER the ~0.80 class line; "
+         "value 2.47\u00d7 and Brier 0.1989 are INSIDE their bands, mid-band not leading. 5-fold value miss "
+         "3.44\u00d7 and random-5-fold 3.82\u00d7 are worse and printed above, not hidden. Fresh partitions reuse "
+         "the same rows \u2014 they are not external data, and there is no untouched holdout.",
+         font(15, True), RIGHT - M - 32, leading=20, max_y=yb + 88)
+    img.save(ROOT / "screenshots" / "04-validation.png", optimize=True)
+
+
 if __name__ == "__main__":
     frame_board()
     frame_detail()
     frame_filtered()
-    for name in ("01-board.png", "02-detail.png", "03-filtered.png"):
+    frame_validation()
+    for name in ("01-board.png", "02-detail.png", "03-filtered.png", "04-validation.png"):
         path = ROOT / "screenshots" / name
         with Image.open(path) as img:
             print(name, img.size, path.stat().st_size)

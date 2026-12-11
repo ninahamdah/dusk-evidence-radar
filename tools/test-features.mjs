@@ -109,7 +109,7 @@ check("aura band literal on cover (markup + css + drawn scales)",
   (dashText.match(/INSIDE/g) || []).length >= 3 &&
   dashText.includes("HELD-OUT, PER FOLD") && dashText.includes("FARM NOW 15"));
 const shots = readdirSync(join(ROOT, "screenshots")).filter((f) => f.endsWith(".png")).sort();
-check("3 screenshots, each <=512KiB", shots.length === 3 &&
+check("4 screenshots, each <=512KiB", shots.length === 4 &&
   shots.every((f) => statSync(join(ROOT, "screenshots", f)).size <= 512 * 1024),
   shots.map((f) => `${f}:${statSync(join(ROOT, "screenshots", f)).size}`).join(" "));
 
@@ -206,6 +206,9 @@ check("verdict thresholds 25/0 (T-bill hurdle)",
   app.verdictFor(25) === "Farm now" && app.verdictFor(24.99) === "Marginal" &&
   app.verdictFor(0) === "Marginal" && app.verdictFor(-0.01) === "Skip");
 check("default capital $10,000 (farm re-base)", S.capital === 10000 && S.planCap === 10000 && S.horizon === 12);
+check("A-D iteration (Yuko 10734): validation frame open, detail MetalX, pagination, footer",
+  shots.includes("04-validation.png") && dashText.includes("Held-out evidence, open") &&
+  dashText.includes("frame 4 / VALIDATION") && !dashText.includes("158 tokens"));
 check("receipt-first cover + action-first default sort (Yuko 10428)",
   dashText.includes("01 · RECEIPT") && dashText.includes("FARM NOW") &&
   dashText.includes("03 · COVER") && S.sort === "netHour" &&

@@ -1,6 +1,6 @@
-PASS deterministic board.json — 594210 bytes
-PASS deterministic data.js — 789900 bytes
-PASS deterministic dossier.json — 1008757 bytes
+PASS deterministic board.json — 594572 bytes
+PASS deterministic data.js — 790262 bytes
+PASS deterministic dossier.json — 1022719 bytes
 PASS board has 198 rows — 198
 PASS ranks are exactly 1..198
 PASS implied values positive integers
@@ -11,7 +11,7 @@ PASS board is exactly the rankable pool (198 of 342 pre-token) — rankable 198
 PASS no wrapped/bridge/CEX/version/exchange row ranked
 PASS watchlist 40/40 ranked — 40/40
 PASS farm steps 3-12 per row, 20-600 chars — steps/row 8, chars 185-397
-PASS accounting 758 = 198 + 416 + 144 — {"total":758,"ranked":198,"live_set_aside":416,"pre_token_not_ranked":144,"watchlist_total":40,"watchlist_ranked":40,"ranked_not_watchlist":158,"priced_live_comps":128,"pool_ev_usd":130634535,"pool_gross_implied_usd":2666730809}
+PASS accounting 758 = 198 + 416 + 144 — {"total":758,"ranked":198,"live_set_aside":416,"pre_token_not_ranked":144,"watchlist_total":40,"watchlist_ranked":40,"ranked_not_watchlist":158,"priced_live_comps":128,"pool_ev_usd":122400481,"pool_gross_implied_usd":2666730809}
 PASS ranked-not-watchlist = 158
 PASS ledger covers all 758 with statuses
 PASS live priced comps present with ratios — 128 comps
@@ -19,20 +19,21 @@ PASS validation numbers are ours (rank614 gate + all758 transparency)
 PASS farm plan 8-10 costed steps
 PASS bootstrap rank ranges present
 PASS integrity + slug representation notes in meta
-PASS dashboard source under 60KB — 54059 bytes
+PASS dashboard source under 60KB — 58162 bytes
 PASS no http/https in dashboard attrs/css/imports
-PASS 3 screenshots, each <=512KiB — 01-board.png:148473 02-detail.png:189571 03-filtered.png:375701
+PASS aura band literal on cover (markup + css + drawn scales)
+PASS 3 screenshots, each <=512KiB — 01-board.png:155688 02-detail.png:189560 03-filtered.png:375807
 PASS 1 tabs present in markup
-PASS 2 chips counts sum to board — {"all":198,"Farm now":14,"Marginal":27,"Skip":157}
-PASS 2 chip filter Farm now — 14
-PASS 2 chip filter Marginal — 27
-PASS 2 chip filter Skip — 157
+PASS 2 chips counts sum to board — {"all":198,"Farm now":15,"Marginal":25,"Skip":158}
+PASS 2 chip filter Farm now — 15
+PASS 2 chip filter Marginal — 25
+PASS 2 chip filter Skip — 158
 PASS 3 tier S = ranks 1-25 — 25
 PASS 3 tier A = ranks 26-75 — 50
 PASS 3 tier B = ranks 76-140 — 65
 PASS 3 tier C = ranks 141-198 — 58
 PASS 4 plan cap limits deployed capital — deployed 1000
-PASS 5 sliders recompute live — net/h 94.71 -> drop6% 118.89, horizon24 38.94
+PASS 5 sliders recompute live — net/h 85.69 -> drop6% 108.08, horizon24 33.93
 PASS 6 search finds by slug
 PASS 7 category filter — Prediction Market: 2
 PASS 8 chain filter + All chains restore — Base: 39
@@ -46,9 +47,9 @@ PASS 11 export CSV = full filtered set — 39 rows + header
 PASS 11 export JSON = full filtered set
 PASS 12 pagination 20/page with range + clamping — page1 1-20, pages 10, last 181-198
 PASS 12 chip all: all 198 rows reachable via Next/Previous — 198 rows, 10 pages, last 18
-PASS 12 chip Farm now: all 14 rows reachable via Next/Previous — 14 rows, 1 pages, last 14
-PASS 12 chip Marginal: all 27 rows reachable via Next/Previous — 27 rows, 2 pages, last 7
-PASS 12 chip Skip: all 157 rows reachable via Next/Previous — 157 rows, 8 pages, last 17
+PASS 12 chip Farm now: all 15 rows reachable via Next/Previous — 15 rows, 1 pages, last 15
+PASS 12 chip Marginal: all 25 rows reachable via Next/Previous — 25 rows, 2 pages, last 5
+PASS 12 chip Skip: all 158 rows reachable via Next/Previous — 158 rows, 8 pages, last 18
 PASS 12 pager markup top+bottom, Previous/Next + Page X of Y
 PASS 12 change search returns to page 1
 PASS 12 change chip returns to page 1
@@ -70,4 +71,4 @@ PASS gap: every screenshot long side <= 1440 — 01-board.png:1440x1440 02-detai
 PASS gap: dossier images are the committed screenshots (sha256) — 01-board.png 02-detail.png 03-filtered.png
 PASS gap: entry name is Dusk Evidence Radar everywhere, no old name
 
-71 passed, 0 failed
+72 passed, 0 failed

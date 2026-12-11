@@ -1,16 +1,16 @@
-Checklist 16 fitur — Dusk Evidence Radar revision5 (tools/test-features.mjs, dijalankan atas paket revisi5 sebelum upload; verifikasi atas SHA setor menyusul sesudah upload)
-PASS 3 screenshots, each <=512KiB — 01-board.png:148924 02-detail.png:189571 03-filtered.png:375701
+Checklist 16 fitur — Dusk Evidence Radar revision6 (tools/test-features.mjs atas paket revision6 yang dibekukan untuk upload; hash file di bawah, verifikasi atas SHA setor sesudah upload)
+PASS 3 screenshots, each <=512KiB — 01-board.png:155688 02-detail.png:189560 03-filtered.png:375807
 PASS 1 tabs present in markup
-PASS 2 chips counts sum to board — {"all":198,"Farm now":14,"Marginal":27,"Skip":157}
-PASS 2 chip filter Farm now — 14
-PASS 2 chip filter Marginal — 27
-PASS 2 chip filter Skip — 157
+PASS 2 chips counts sum to board — {"all":198,"Farm now":15,"Marginal":25,"Skip":158}
+PASS 2 chip filter Farm now — 15
+PASS 2 chip filter Marginal — 25
+PASS 2 chip filter Skip — 158
 PASS 3 tier S = ranks 1-25 — 25
 PASS 3 tier A = ranks 26-75 — 50
 PASS 3 tier B = ranks 76-140 — 65
 PASS 3 tier C = ranks 141-198 — 58
 PASS 4 plan cap limits deployed capital — deployed 1000
-PASS 5 sliders recompute live — net/h 94.71 -> drop6% 118.89, horizon24 38.94
+PASS 5 sliders recompute live — net/h 85.69 -> drop6% 108.08, horizon24 33.93
 PASS 6 search finds by slug
 PASS 7 category filter — Prediction Market: 2
 PASS 8 chain filter + All chains restore — Base: 39
@@ -24,9 +24,9 @@ PASS 11 export CSV = full filtered set — 39 rows + header
 PASS 11 export JSON = full filtered set
 PASS 12 pagination 20/page with range + clamping — page1 1-20, pages 10, last 181-198
 PASS 12 chip all: all 198 rows reachable via Next/Previous — 198 rows, 10 pages, last 18
-PASS 12 chip Farm now: all 14 rows reachable via Next/Previous — 14 rows, 1 pages, last 14
-PASS 12 chip Marginal: all 27 rows reachable via Next/Previous — 27 rows, 2 pages, last 7
-PASS 12 chip Skip: all 157 rows reachable via Next/Previous — 157 rows, 8 pages, last 17
+PASS 12 chip Farm now: all 15 rows reachable via Next/Previous — 15 rows, 1 pages, last 15
+PASS 12 chip Marginal: all 25 rows reachable via Next/Previous — 25 rows, 2 pages, last 5
+PASS 12 chip Skip: all 158 rows reachable via Next/Previous — 158 rows, 8 pages, last 18
 PASS 12 pager markup top+bottom, Previous/Next + Page X of Y
 PASS 12 change search returns to page 1
 PASS 12 change chip returns to page 1
@@ -40,4 +40,10 @@ PASS 13 five panels above board in markup
 PASS 14 accounting segmented + never-ranked + ranked-not-watchlist text
 PASS 15 integrity strip wired to accounting
 PASS 16 detail scenario/why-this-rank/farm steps wired
-71 passed, 0 failed
+Screenshots:
+1a76f199361442d000b367ef4f447e04c99b0c67d75abea8bee93dc306b157f4  screenshots/01-board.png
+4caa9d118b7ddf25862401da828442a176079b81a5b153878bb6b8182be8997b  screenshots/02-detail.png
+e5c513ca09f747a43de4318c94f4afe5ad95d3847cdc37cacc2a04e655f32021  screenshots/03-filtered.png
+-rw-rw---- 1 root nogroup 155688 Dec 11 03:49 screenshots/01-board.png
+-rw-rw---- 1 root nogroup 189560 Dec 11 03:49 screenshots/02-detail.png
+-rw-rw---- 1 root nogroup 375807 Dec 11 03:49 screenshots/03-filtered.png

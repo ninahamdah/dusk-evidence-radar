@@ -764,3 +764,30 @@ Average A = 74.5/10 = 7.45/10 (gate 7.0 met in this panel).
 Average B = 43.0/10 = 4.30/10 — BELOW gate 7.0 (up from 4.15).
 Weakest axes vs top 1-3: odds held-out (WF 0.7952 under ~0.80),
 value evidence, visual still below top polish. NOT LOLOS; do not submit.
+
+## Revision 6 DECAYRATE + literal Aura band duel (2026-12-11)
+Candidate: DECAYRATE odds blind 0.8663 WF 0.7973 WF Brier 0.1989,
+all758 0.7968/0.7550, placebo 0.4752, fresh hash 0.8703 / fresh
+temporal 0.7004 (re-partitions, not external data); value band
+x2.08-x2.81 pooled/F3 2.47x F1 2.40x 5-fold 3.44x; literal Aura band
+drawn to scale on cover; counts 15 Farm now (10 strong)/25/158, stress
+gross/2.47 -> 3, best #20 MetalX Swap $250/h, 0/40 watchlist clears
+$25/h; pool EV $122.4M; tests 72/72. 10 independent judges, cover image
++ facts vs recorded opponent profiles, same 10 criteria order.
+R01 A [0.5,0.5,0,0.5,0.5,1,1,1,0,0.5]=5.5 B [0.5,0.5,0,0,0,0.5,0.5,0.5,0,0.5]=3.0
+R02 A [0.5,0.5,0,0.5,0.5,1,0.5,1,0,0.5]=5.0 B [0.5,0.5,0,0,0,0.5,0.5,0.5,0,0.5]=3.0
+R03 A [0.5,0.5,0,0.5,0.5,1,0.5,1,0,0.5]=5.0 B [0.5,0.5,0,0,0,0.5,0.5,0.5,0,0.5]=3.0
+R04 A [0.5,0.5,0,0.5,0.5,1,1,1,0,0.5]=5.5 B [0.5,0.5,0,0,0,0.5,0.5,0.5,0,0.5]=3.0
+R05 A [0.5,0.5,0,0.5,0.5,1,1,1,0.5,0.5]=6.0 B [0.5,0.5,0,0,0,0.5,0.5,0.5,0.5,0.5]=3.5
+R06 A [0.5,0.5,0.5,0.5,0.5,1,1,1,0,0.5]=6.0 B [0.5,0.5,0,0,0,0.5,0.5,0.5,0,0.5]=3.0
+R07 A [0.5,0.5,0,0.5,0.5,1,1,1,0,0.5]=5.5 B [0.5,0.5,0,0,0,0.5,0.5,0.5,0,0.5]=3.0
+R08 A [0.5,0.5,0,0.5,0.5,1,1,1,0.5,0.5]=6.0 B [0.5,0.5,0,0,0,0.5,0.5,0.5,0,0.5]=4.0
+R09 A [0.5,0.5,0,0.5,0,1,1,1,0,0.5]=5.0 B [0.5,0.5,0,0,0,0.5,0.5,0.5,0,0.5]=3.0
+R10 A [0.5,0.5,0,0.5,0.5,1,1,1,0,0.5]=5.5 B [0.5,0.5,0,0,0,0.5,0.5,0.5,0,0.5]=3.5
+Average A = 55.5/10 = 5.55/10 — BELOW gate 7.0.
+Average B = 32.0/10 = 3.20/10 — BELOW gate 7.0.
+Judges: transparency/range/integrity strong; WF 0.7973 under ~0.80,
+value/farm evidence weaker than top class, dense duplicated cover
+(hero cards + Aura band repeat the same scales) hurts visual polish.
+Panel harsher than revision5 panel (7.45/4.30) on a similar cover;
+all ballots counted, none discarded. NOT LOLOS; do not submit.

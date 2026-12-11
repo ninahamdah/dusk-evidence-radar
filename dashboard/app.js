@@ -1,11 +1,9 @@
 "use strict";
-/* Dusk Evidence Radar dashboard logic. The pure functions at the top are also
-   imported by tools/test-features.mjs under Node; DOM code only runs in a
-   browser, guarded at the bottom. */
+
 
 var PAGE_SIZE = 20;
 var DEFAULT_STATE = {
-  chip: "all", search: "", category: "", chain: "", tier: "", sort: "ev",
+  chip: "Farm now", search: "", category: "", chain: "", tier: "", sort: "netHour",
   capital: 10000, planCap: 10000, dropShare: 5, eligibility: 50, horizon: 12, page: 1
 };
 
@@ -16,10 +14,7 @@ function tierOf(rank) {
   return "C";
 }
 
-/* Farm economics, recomputed live. Share is measured against an
-   active-farmer base of 5% of TVL; gross is weighted by drop-share,
-   eligibility and launch odds, then charged gas. Capital is passive:
-   active time is setup plus a 15-minute weekly check, not hours/week. */
+
 function computeFarm(row, state) {
   var deployed = Math.min(state.capital, state.planCap);
   var share = deployed / (deployed + 0.05 * row.tvl_usd);
@@ -84,7 +79,7 @@ function paginate(rows, page) {
   };
 }
 
-/* Any filter/search/sort/chip/slider change returns to page 1. */
+
 function applyChange(state, patch) {
   var next = Object.assign({}, state, patch);
   if (!Object.prototype.hasOwnProperty.call(patch, "page")) next.page = 1;
@@ -129,7 +124,7 @@ if (typeof module !== "undefined" && module.exports) {
   };
 }
 
-/* ---------------- browser UI ---------------- */
+
 if (typeof document !== "undefined" && typeof window !== "undefined" && window.RADAR_DATA) {
   (function () {
     var D = window.RADAR_DATA, M = D.meta, A = M.accounting;

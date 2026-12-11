@@ -28,61 +28,70 @@
     <span><strong>Farm net</strong> = your drop share, less gas and T-bill carry, per hour farmed</span>
   </div>
 
-  <section class="evidence-hero" aria-label="Held-out value and odds evidence">
-    <article class="hero-card hero-value">
-      <h2>VALUE — TOP-10 WF MISS BAND · LOWER IS BETTER</h2>
-      <p class="hero-big">×2.08–×2.81</p>
-      <p class="hero-sub">F1 2.40× — pooled is not proof alone</p>
-      <div class="hero-scale" role="img" aria-label="Value miss scale 1 to 3.8 times: top-10 band 2.08 to 2.81, pooled and F3 2.47, F1 2.40, 5-fold 3.44">
-        <span class="hero-band" style="left:38.6%;width:26.1%"></span>
-        <span class="hero-marker" style="left:52.5%"><i>pooled/F3 2.47×</i></span>
-        <span class="hero-marker marker-f1" style="left:50%"><i>F1 2.40×</i></span>
-        <span class="hero-marker marker-5fold" style="left:87.1%"><i>5-fold 3.44×</i></span>
-      </div>
-      <p class="hero-scale-labels"><span>1×</span><span>2×</span><span>3×</span></p>
-      <p class="hero-note">Stress: gross ÷2.47 leaves 3 Farm now · ÷3.44 leaves 2.</p>
-    </article>
-    <article class="hero-card hero-odds">
-      <h2>ODDS — WF AUC vs ~0.80 CLASS · HIGHER IS BETTER</h2>
-      <p class="hero-big">0.7973</p>
-      <p class="hero-sub">Rank614, just under the class line · fresh holdout checked</p>
-      <div class="hero-scale" role="img" aria-label="AUC scale 0.50 to 0.90: walk-forward 0.7973, class line about 0.80, blind 0.8663">
-        <span class="hero-fill" style="width:74.3%"></span>
-        <span class="hero-class" style="left:75%"><i>class ~0.80</i></span>
-        <span class="hero-marker marker-blind" style="left:91.6%"><i>blind 0.8663</i></span>
-        <span class="hero-wf" style="left:74.3%"><i>WF 0.7973</i></span>
-      </div>
-      <p class="hero-scale-labels"><span>0.50</span><span></span><span></span></p>
-      <p class="hero-note hero-note-ink">WF Brier 0.1989 (worse) · all758 transparency 0.7968 / 0.7550</p>
-    </article>
-  </section>
-
-  <section class="aura-band" id="auraBand" aria-label="Aura band: held-out value and odds comparison, drawn to scale">
-    <div class="aura-band-head">
-      <h2>AURA BAND — HELD-OUT COMPARISON, DRAWN TO SCALE</h2>
-      <p>Value band ×2.08–×2.81 (pooled/F3 2.47× is not proof alone) · Odds WF 0.7973 vs class ~0.80 · blind 0.8663</p>
+  <section class="aura-bar" id="auraBar" aria-label="Aura comparison: our held-out numbers against the top band, drawn to scale">
+    <div class="aura-bar-head">
+      <h2>AURA BAND — OUR HELD-OUT NUMBERS vs TOP BAND</h2>
+      <p>one scale each · drawn to scale</p>
     </div>
-    <div class="aura-band-row">
-      <span class="aura-band-label">VALUE MISS<br>1×–3.8×</span>
-      <div class="aura-scale" role="img" aria-label="Aura value band: top-10 walk-forward miss band 2.08 to 2.81 times on a 1 to 3.8 scale, pooled and F3 marker 2.47, F1 tick 2.40, 5-fold marker 3.44">
-        <span class="aura-band-fill" style="left:38.6%;width:26.1%"></span>
-        <span class="aura-marker" style="left:52.5%"><i>pooled/F3 2.47×</i></span>
-        <span class="aura-marker aura-marker-f1" style="left:50%"><i>F1 2.40×</i></span>
-        <span class="aura-marker aura-marker-5fold" style="left:87.1%"><i>5-fold 3.44×</i></span>
-      </div>
-      <span class="aura-band-value">×2.08–×2.81</span>
+    <div class="aura-bar-grid">
+      <article class="aura-metric aura-value">
+        <h3>VALUE MISS — OURS · LOWER IS BETTER</h3>
+        <p class="aura-big">2.47× <span class="aura-inside">INSIDE</span></p>
+        <p class="aura-sub">Ours <strong>2.47×</strong> vs top <strong>×2.08–×2.81</strong> — <strong>INSIDE</strong> · pooled/F3 walk-forward miss (n=51) · F1 2.40× · not proof alone</p>
+        <div class="aura-scale" role="img" aria-label="Value miss scale 1 to 3.8 times: our pooled and F3 marker 2.47 inside the top band 2.08 to 2.81, F1 tick 2.40, 5-fold marker 3.44">
+          <span class="aura-band-fill" style="left:38.6%;width:26.1%"><i>top band</i></span>
+          <span class="aura-marker" style="left:52.5%"><i>ours 2.47×</i></span>
+          <span class="aura-marker aura-marker-f1" style="left:50%"><i>F1 2.40×</i></span>
+          <span class="aura-marker aura-marker-5fold" style="left:87.1%"><i>5-fold 3.44×</i></span>
+        </div>
+        <p class="aura-scale-labels"><span>1×</span><span>3.8×</span></p>
+      </article>
+      <article class="aura-metric aura-odds">
+        <h3>ODDS AUC — OURS · HIGHER IS BETTER</h3>
+        <p class="aura-big">0.7973 <span class="aura-inside">INSIDE</span></p>
+        <p class="aura-sub">Ours WF AUC <strong>0.7973</strong> vs top <strong>~0.78–0.84</strong> (class ~0.80) — <strong>INSIDE</strong> · walk-forward · blind 0.8663 · just under the class line</p>
+        <div class="aura-scale" role="img" aria-label="Odds AUC scale 0.50 to 0.90: our walk-forward 0.7973 inside the top band about 0.78 to 0.84, class line about 0.80, blind marker 0.8663">
+          <span class="aura-fill" style="width:74.3%"></span>
+          <span class="aura-band-fill aura-band-top" style="left:70%;width:15%"></span>
+          <span class="aura-marker aura-marker-wf" style="left:74.3%"><i>ours WF 0.7973</i></span>
+          <span class="aura-marker aura-marker-class" style="left:75%"><i>class ~0.80</i></span>
+          <span class="aura-marker aura-marker-blind" style="left:91.6%"><i>blind 0.8663</i></span>
+          <span class="aura-top-label" style="left:70%">top ~0.78–0.84</span>
+        </div>
+        <p class="aura-scale-labels"><span>0.50</span><span>0.90</span></p>
+      </article>
     </div>
-    <div class="aura-band-row">
-      <span class="aura-band-label">ODDS AUC<br>0.50–0.90</span>
-      <div class="aura-scale" role="img" aria-label="Aura odds band: walk-forward AUC 0.7973 against the about 0.80 class line on a 0.50 to 0.90 scale, blind marker 0.8663">
-        <span class="aura-band-fill aura-band-odds" style="left:0;width:74.3%"></span>
-        <span class="aura-marker aura-marker-wf" style="left:74.3%"><i>WF 0.7973</i></span>
-        <span class="aura-marker aura-marker-class" style="left:75%"><i>class ~0.80</i></span>
-        <span class="aura-marker aura-marker-blind" style="left:91.6%"><i>blind 0.8663</i></span>
-      </div>
-      <span class="aura-band-value">0.7973</span>
+    <p class="aura-proof">Proof in one row: <strong>#1 Polymarket International</strong> — EV <strong>$7.83M</strong> = gross <strong>$66.8M</strong> × odds <strong>11.7%</strong>, yet the farm verdict is only <strong>Marginal at $6/h</strong>: EV ranks the prize, the farm filter prices your share.</p>
+    <div class="aura-bar-bottom">
+      <article class="aura-box aura-brier">
+        <h3>WF BRIER — OURS · LOWER IS BETTER</h3>
+        <p class="aura-brier-big">0.1989 <span class="aura-inside">INSIDE</span></p>
+        <p class="aura-box-note">Ours <strong>0.1989</strong> vs top <strong>0.168–0.227</strong> — <strong>INSIDE</strong></p>
+        <div class="aura-scale aura-scale-sm" role="img" aria-label="Walk-forward Brier scale 0.14 to 0.26: ours 0.1989 inside the top band 0.168 to 0.227">
+          <span class="aura-band-fill" style="left:23.3%;width:49.2%"></span>
+          <span class="aura-marker aura-marker-brier" style="left:49.1%"></span>
+        </div>
+        <p class="aura-scale-labels"><span>0.14</span><span>0.26</span></p>
+      </article>
+      <article class="aura-box aura-folds">
+        <h3>HELD-OUT, PER FOLD</h3>
+        <table class="aura-fold-table">
+          <thead><tr><th>Metric</th><th>F1</th><th>F2</th><th>F3</th><th>Pooled</th></tr></thead>
+          <tbody>
+            <tr><td>Value miss</td><td>2.40× (n=20)</td><td>—</td><td>2.47× (n=31)</td><td><strong>2.47×</strong></td></tr>
+            <tr><td>Odds WF AUC</td><td>0.7565</td><td>— (n=1)</td><td>0.7812</td><td><strong>0.7973</strong></td></tr>
+          </tbody>
+        </table>
+        <p class="aura-box-note">5-fold value <strong>3.44×</strong> · random-5-fold <strong>3.82×</strong> · placebo <strong>0.4752</strong> rejected</p>
+      </article>
+      <article class="aura-box aura-farm">
+        <h3>FARM NOW 15 — 10 STRONG ≥ $50/h</h3>
+        <p class="aura-box-line">Top net/h: <strong>#20 MetalX Swap $250/h</strong> · <strong>#17 FstSwap $162/h</strong></p>
+        <p class="aura-box-line"><strong>#8 Manta CeDeFi $128/h</strong> · 0/40 watchlist ≥ $25/h</p>
+        <p class="aura-box-line">Stress gross ÷2.47 → 3 · EV ranks prize, farm filters share</p>
+        <p class="aura-box-note">$10k / 12-week plan · Farm now ≥ $25/h · Marginal ≥ $0/h</p>
+      </article>
     </div>
-    <p class="aura-band-note">Farm selectivity at the $10k / 12-week plan: 15 Farm now (10 strong ≥ $50/h) · stress gross ÷2.47 → 3 · 0/40 watchlist clears $25/h · best net/h #20 MetalX Swap $250/h. Thresholds unchanged: Farm now ≥ $25/h, Marginal ≥ $0/h.</p>
   </section>
   <div class="accounting" id="accounting"></div>
   <div class="integrity" id="integrityStrip" role="note"></div>

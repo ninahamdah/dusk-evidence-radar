@@ -154,10 +154,9 @@ def header(d):
     d.line([M + 8, 56, M + 42, 56], fill=(62, 198, 167), width=3)
     d.text((M + 66, 10), "Dusk Evidence Radar", font=font(36, serif=True), fill=CREAM)
     d.text((M + 68, 54),
-           f'#1 {ROWS[0]["name"]} — EV ${ROWS[0]["ev_value_usd"] / 1e6:.2f}M = gross '
-           f'{money(ROWS[0]["gross_implied_value_usd"])} × odds '
-           f'{ROWS[0]["odds"] * 100:.1f}% · farm Marginal ${farm(ROWS[0])[0]:.0f}/h',
-           font=font(15), fill=CREAM_DIM)
+           f'15 of 198 pay to farm now — EV ranks the prize, farm net prices your share · '
+           f'#1 EV {ROWS[0]["name"]} ${ROWS[0]["ev_value_usd"] / 1e6:.2f}M is only Marginal ${farm(ROWS[0])[0]:.0f}/h',
+           font=font(15, True), fill=CREAM_DIM)
     d.text((RIGHT, 20), f'SNAPSHOT  {META["as_of"]}', font=font(15, True),
            fill=CREAM, anchor="ra")
     d.text((RIGHT, 46), "Frozen DefiLlama input · bright evidence layout",
@@ -711,6 +710,62 @@ def evidence_panel(d, y, height=344):
                font=fit(d, line, bw - 28, 14, True), fill=INK)
 
 
+def receipt_panel(d, y, height=168):
+    """01 RECEIPT: one hero + four full KPI cards (Yuko 10428 #2-3)."""
+    card(d, [M, y, RIGHT, y + height], fill=PAPER, outline=TEAL, radius=14)
+    d.rectangle([M, y + 14, M + 6, y + height - 14], fill=TEAL)
+    label(d, M + 20, y + 12, "01 \u00b7 RECEIPT \u2014 WHAT PAYS, FIRST", TEAL, size=16)
+    d.text((RIGHT - 20, y + 14), "$10k / 12-week plan \u00b7 Farm now \u2265 $25/h \u00b7 Marginal \u2265 $0/h",
+           font=font(14, True), fill=MUTED, anchor="ra")
+    top = max(ROWS, key=lambda r: farm(r)[0])
+    d.text((M + 20, y + 38), str(COUNTS["Farm now"]), font=font(84, True), fill=INK)
+    d.text((M + 128, y + 52), "FARM NOW", font=font(30, True), fill=GREEN)
+    d.text((M + 128, y + 90), "10 strong \u2265 $50/h", font=font(19, True), fill=INK)
+    d.text((M + 20, y + 132),
+           f'best #{top["rank"]} {top["name"]} ${farm(top)[0]:.0f}/h \u00b7 pool EV {money(ACCT["pool_ev_usd"])} / 198 ranked',
+           font=font(16, True), fill=MUTED)
+    # four KPI cards, full: number + context + mini-bar share/band position
+    kpis = [
+        (f'{VAL["blind_auc"]:.4f}', "BLIND AUC", "rank614 60/40 \u00d710", VAL["blind_auc"]),
+        (f'{VAL["walk_forward_auc"]:.4f}', "WALK-FWD AUC", "just under class ~0.80", VAL["walk_forward_auc"]),
+        ("2.47\u00d7", "VALUE MISS", "INSIDE top \u00d72.08\u2013\u00d72.81", 0.62),
+        (f'{VAL["walk_forward_brier"]:.4f}', "WF BRIER", "INSIDE top 0.168\u20130.227", 0.49),
+    ]
+    x = M + 520; w = (RIGHT - 20 - x - 3 * 10) // 4
+    for value, caption, context, frac in kpis:
+        card(d, [x, y + 42, x + w, y + height - 18], fill=PAPER2, radius=10)
+        d.text((x + 14, y + 54), value, font=fit(d, value, w - 28, 34, True), fill=INK)
+        d.text((x + 14, y + 96), caption, font=font(13, True), fill=TEAL)
+        d.text((x + 14, y + 114), context, font=fit(d, context, w - 28, 13, True), fill=MUTED)
+        d.rounded_rectangle([x + 14, y + height - 34, x + w - 14, y + height - 26], radius=4, fill=LINE)
+        d.rounded_rectangle([x + 14, y + height - 34, x + 14 + (w - 28) * frac, y + height - 26],
+                            radius=4, fill=TEAL)
+        x += w + 10
+
+
+def evidence_strip(d, y, height=104):
+    """02 EVIDENCE: three literal band comparisons, high-contrast labels."""
+    card(d, [M, y, RIGHT, y + height], fill=PAPER, outline=VIOLET, radius=14)
+    d.rectangle([M, y + 12, M + 6, y + height - 12], fill=VIOLET)
+    label(d, M + 20, y + 10, "02 \u00b7 AURA BAND \u2014 OUR HELD-OUT NUMBERS vs TOP-10 BAND", VIOLET, size=16)
+    d.text((RIGHT - 20, y + 12), "drawn to scale \u00b7 per-fold + placebo in frame 2 / VALIDATION",
+           font=font(13, True), fill=MUTED, anchor="ra")
+    cols = [
+        ("VALUE MISS  2.47\u00d7  INSIDE", "top \u00d72.08\u2013\u00d72.81 \u00b7 F1 2.40\u00d7 \u00b7 5-fold 3.44\u00d7", 1.0, 3.8, 2.08, 2.81, 2.47),
+        ("ODDS WF AUC  0.7973  INSIDE, UNDER CLASS", "top ~0.78\u20130.84 \u00b7 class ~0.80 \u00b7 blind 0.8663", 0.50, 0.90, 0.78, 0.84, 0.7973),
+        ("WF BRIER  0.1989  INSIDE", "top 0.168\u20130.227 \u00b7 lower is better", 0.14, 0.26, 0.168, 0.227, 0.1989),
+    ]
+    x = M + 20; w = (RIGHT - M - 40 - 2 * 24) // 3
+    for title, sub, lo, hi, blo, bhi, ours in cols:
+        d.text((x, y + 36), title, font=fit(d, title, w, 17, True), fill=INK)
+        d.text((x, y + 58), sub, font=fit(d, sub, w, 14, True), fill=MUTED)
+        def vx(v, x=x): return x + w * (v - lo) / (hi - lo)
+        d.rounded_rectangle([x, y + 82, x + w, y + 94], radius=6, fill=LINE)
+        d.rounded_rectangle([vx(blo), y + 82, vx(bhi), y + 94], radius=6, fill=TEAL)
+        d.line([vx(ours), y + 76, vx(ours), y + 100], fill=INK, width=5)
+        x += w + 24
+
+
 def summary_strip(d, y, height=64):
     """One concise strip: accounting, verdict counts, integrity."""
     card(d, [M, y, RIGHT, y + height], fill=PAPER2)
@@ -738,27 +793,33 @@ def frame_board():
     # Concise frame: one big value+odds evidence panel and one summary
     # strip above a full 20-row board (Previous/Next above and below).
     img, d = canvas(1440)
-    header(d)                                   # dark header
-    evidence_panel(d, 100, height=344)          # merged hero+Aura, own numbers first
-    summary_strip(d, 452, height=64)            # accounting + counts
-    tabs_row(d, 524)                            # tabs
-    toolbar(d, 566)                             # toolbar
-    pager(d, 618, f'Showing 1\u201320 of {ACCT["ranked"]} protocols \u00b7 sorted by expected value (EV)',
+    header(d)                                   # masthead: title + 1-line verdict
+    receipt_panel(d, 100, height=168)           # 01 hero Farm now + 4 KPI
+    evidence_strip(d, 276, height=104)          # 02 Aura band, 3 comparisons
+    label(d, M, 388, "03 \u00b7 COVER \u2014 ALL 15 FARM NOW, # = EV RANK", TEAL, size=16)
+    d.text((RIGHT, 390),
+           f'198 ranked \u00b7 40/40 watchlist \u00b7 758 read \u00b7 Marginal {COUNTS["Marginal"]} \u00b7 Skip {COUNTS["Skip"]} (one line below)',
+           font=font(14, True), fill=MUTED, anchor="ra")
+    toolbar(d, 412, active_chip="Farm now", sort="Net / hour")          # chips + filters, sort disclosed
+    pager(d, 464, "Cover: all 15 Farm now sorted by net/h \u00b7 full board All 198, 20/page (EV sort in menu)",
           1, 10)
-    table_end = table(d, ROWS[:20], 650, row_h=32)  # board, 20 per page
+    action_rows = sorted([r for r in ROWS if farm(r)[1] == "Farm now"], key=lambda r: -farm(r)[0])
+    table_end = table(d, action_rows, 496, row_h=48)  # cover: 15 Farm now pure
     pager(d, table_end + 6,
-          f'Showing 1\u201320 of {ACCT["ranked"]} protocols \u00b7 20 per page', 1, 10)
-    para(d, M, table_end + 42,
-         "Expected (EV) = gross \u00d7 odds and is the ranking key. STATUS is "
-         "watchlist vs ranked; VERDICT is the farm call. Farm net is yours "
-         "alone: gross \u00d7 5% drop-share \u00d7 50% eligibility \u00d7 odds \u00d7 your "
-         "share of the farmer base, less gas and 4.0%/yr T-bill carry on "
-         "$10,000 over 12 weeks, per setup + weekly hour.",
+          "Full board: All 198 \u00b7 20 per page \u00b7 Previous/Next reach every row",
+          1, 10)
+    label(d, M, table_end + 40, "04 \u00b7 READING THIS COVER", TEAL, size=14)
+    para(d, M, table_end + 62,
+         f'Marginal: {COUNTS["Marginal"]} \u00b7 Skip: {COUNTS["Skip"]} tokens \u2014 in the full board (All chip, Next pages), not on this cover. '
+         "Expected (EV) = gross \u00d7 odds; # is the EV rank. STATUS is watchlist vs ranked; "
+         "VERDICT is the farm call. Farm net = gross \u00d7 5% drop-share \u00d7 50% eligibility \u00d7 odds "
+         "\u00d7 your share of the farmer base, less gas and 4.0%/yr T-bill carry on $10,000 / 12 weeks. "
+         f'all758 transparency {VAL["all758_blind_auc"]:.4f} / {VAL["all758_walk_forward_auc"]:.4f} \u00b7 '
+         f'placebo {VAL["placebo_auc"]:.4f} rejected \u00b7 0/40 watchlist \u2265 $25/h.',
          font(15), RIGHT - M, fill=MUTED, leading=19, max_y=1432)
     # 20-row board frame: palette-quantize so the tall frame stays <=512KiB.
     img.quantize(colors=256, method=Image.MEDIANCUT).save(
         ROOT / "screenshots" / "01-board.png", optimize=True)
-
 
 def frame_detail():
     img, d = canvas()

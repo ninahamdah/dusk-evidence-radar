@@ -126,7 +126,7 @@ for (const chip of ["Farm now", "Marginal", "Skip"]) {
     got.every((r) => app.computeFarm(r, S).verdict === chip), `${got.length}`);
 }
 for (const [tier, lo, hi] of [["S", 1, 25], ["A", 26, 75], ["B", 76, 140], ["C", 141, 198]]) {
-  const got = app.filterRows(rows, { ...S, tier });
+  const got = app.filterRows(rows, { ...S, chip: "all", tier });
   check(`3 tier ${tier} = ranks ${lo}-${hi}`, got.length === hi - lo + 1 &&
     got.every((r) => r.rank >= lo && r.rank <= hi), `${got.length}`);
 }
@@ -138,16 +138,16 @@ const longer = app.computeFarm(rows[10], { ...S, horizon: 24 });
 check("5 sliders recompute live", richer.gross > baseFarm.gross && longer.hours > baseFarm.hours &&
   richer.netHour !== baseFarm.netHour,
   `net/h ${baseFarm.netHour.toFixed(2)} -> drop6% ${richer.netHour.toFixed(2)}, horizon24 ${longer.netHour.toFixed(2)}`);
-const searched = app.filterRows(rows, { ...S, search: rows[0].slug });
+const searched = app.filterRows(rows, { ...S, chip: "all", search: rows[0].slug });
 check("6 search finds by slug", searched.length >= 1 && searched[0].slug === rows[0].slug);
 const cat = rows[0].category;
-const byCat = app.filterRows(rows, { ...S, category: cat });
+const byCat = app.filterRows(rows, { ...S, chip: "all", category: cat });
 check("7 category filter", byCat.length > 0 && byCat.every((r) => r.category === cat), `${cat}: ${byCat.length}`);
 const chain = "Base";
-const byChain = app.filterRows(rows, { ...S, chain });
+const byChain = app.filterRows(rows, { ...S, chip: "all", chain });
 check("8 chain filter + All chains restore", byChain.length > 0 &&
   byChain.every((r) => r.chains.includes(chain)) &&
-  app.filterRows(rows, { ...S, chain: "" }).length === 198, `${chain}: ${byChain.length}`);
+  app.filterRows(rows, { ...S, chip: "all", chain: "" }).length === 198, `${chain}: ${byChain.length}`);
 for (const sort of ["ev", "implied", "netHour", "tvl", "odds"]) {
   const sorted = app.sortRows(rows, { ...S, sort });
   const key = { ev: (r) => r.ev_value_usd, implied: (r) => r.gross_implied_value_usd, tvl: (r) => r.tvl_usd,
@@ -206,6 +206,10 @@ check("verdict thresholds 25/0 (T-bill hurdle)",
   app.verdictFor(25) === "Farm now" && app.verdictFor(24.99) === "Marginal" &&
   app.verdictFor(0) === "Marginal" && app.verdictFor(-0.01) === "Skip");
 check("default capital $10,000 (farm re-base)", S.capital === 10000 && S.planCap === 10000 && S.horizon === 12);
+check("receipt-first cover + action-first default sort (Yuko 10428)",
+  dashText.includes("01 · RECEIPT") && dashText.includes("FARM NOW") &&
+  dashText.includes("03 · COVER") && S.sort === "netHour" &&
+  app.sortRows(rows, { ...S, chip: "all" }).slice(0, 15).every((r) => app.computeFarm(r, S).verdict === "Farm now") && S.chip === "Farm now");
 
 // --- verdict-revision gap tests (TOLAK 49/100) ---
 check("gap: implied_value_usd non-increasing in rank (sorted_by_value)",

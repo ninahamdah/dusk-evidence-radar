@@ -1,5 +1,29 @@
-Checklist 16 fitur — Dusk Evidence Radar revision6 (tools/test-features.mjs atas paket revision6 yang dibekukan untuk upload; hash file di bawah, verifikasi atas SHA setor sesudah upload)
-PASS 3 screenshots, each <=512KiB — 01-board.png:155688 02-detail.png:189560 03-filtered.png:375807
+Checklist 16 fitur — Dusk Evidence Radar revision6 rework (tools/test-features.mjs atas paket rework; verifikasi atas SHA setor sesudah upload)
+PASS deterministic board.json — 594572 bytes
+PASS deterministic data.js — 790262 bytes
+PASS deterministic dossier.json — 1028374 bytes
+PASS board has 198 rows — 198
+PASS ranks are exactly 1..198
+PASS implied values positive integers
+PASS EV = round(gross x odds) = implied_value_usd, non-increasing (gate sorted_by_value)
+PASS every row is a pre-token snapshot protocol
+PASS slugs unique
+PASS board is exactly the rankable pool (198 of 342 pre-token) — rankable 198
+PASS no wrapped/bridge/CEX/version/exchange row ranked
+PASS watchlist 40/40 ranked — 40/40
+PASS farm steps 3-12 per row, 20-600 chars — steps/row 8, chars 185-397
+PASS accounting 758 = 198 + 416 + 144 — {"total":758,"ranked":198,"live_set_aside":416,"pre_token_not_ranked":144,"watchlist_total":40,"watchlist_ranked":40,"ranked_not_watchlist":158,"priced_live_comps":128,"pool_ev_usd":122400481,"pool_gross_implied_usd":2666730809}
+PASS ranked-not-watchlist = 158
+PASS ledger covers all 758 with statuses
+PASS live priced comps present with ratios — 128 comps
+PASS validation numbers are ours (rank614 gate + all758 transparency)
+PASS farm plan 8-10 costed steps
+PASS bootstrap rank ranges present
+PASS integrity + slug representation notes in meta
+PASS dashboard source under 60KB — 58915 bytes
+PASS no http/https in dashboard attrs/css/imports
+PASS aura band literal on cover (markup + css + drawn scales)
+PASS 3 screenshots, each <=512KiB — 01-board.png:157012 02-detail.png:190801 03-filtered.png:376915
 PASS 1 tabs present in markup
 PASS 2 chips counts sum to board — {"all":198,"Farm now":15,"Marginal":25,"Skip":158}
 PASS 2 chip filter Farm now — 15
@@ -40,10 +64,10 @@ PASS 13 five panels above board in markup
 PASS 14 accounting segmented + never-ranked + ranked-not-watchlist text
 PASS 15 integrity strip wired to accounting
 PASS 16 detail scenario/why-this-rank/farm steps wired
+PASS status column separate in markup
+PASS verdict thresholds 25/0 (T-bill hurdle)
+PASS default capital $10,000 (farm re-base)
 Screenshots:
-1a76f199361442d000b367ef4f447e04c99b0c67d75abea8bee93dc306b157f4  screenshots/01-board.png
-4caa9d118b7ddf25862401da828442a176079b81a5b153878bb6b8182be8997b  screenshots/02-detail.png
-e5c513ca09f747a43de4318c94f4afe5ad95d3847cdc37cacc2a04e655f32021  screenshots/03-filtered.png
--rw-rw---- 1 root nogroup 155688 Dec 11 03:49 screenshots/01-board.png
--rw-rw---- 1 root nogroup 189560 Dec 11 03:49 screenshots/02-detail.png
--rw-rw---- 1 root nogroup 375807 Dec 11 03:49 screenshots/03-filtered.png
+dc4dde13fb211b9ed018eb386230067a1e19a0040d6253cc426a6ff2b936cc6d  screenshots/01-board.png (157012 B)
+6e33f2444578143dfadcfef9501f1c181e58e914f6c6f68924a35f1082bf89bc  screenshots/02-detail.png (190801 B)
+83f848328c4839d278e59782635e18381c29059d7d490c83a9fae848ce5e219a  screenshots/03-filtered.png (376915 B)

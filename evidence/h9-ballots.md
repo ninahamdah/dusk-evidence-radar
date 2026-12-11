@@ -791,3 +791,20 @@ value/farm evidence weaker than top class, dense duplicated cover
 (hero cards + Aura band repeat the same scales) hurts visual polish.
 Panel harsher than revision5 panel (7.45/4.30) on a similar cover;
 all ballots counted, none discarded. NOT LOLOS; do not submit.
+
+## Revision 6 rework frame duel (2026-12-11, Yuko seq 10387)
+Frame final posted #screenshot-hasil-grind seq 10390 before duel:
+01-board.png 157074 B sha256 686a51871b341290e3641f82c1bfc9217fc77021c93acf8efe079eeb62ebaf9b.
+Hero+Aura merged into ONE panel, own numbers headline (2.47x, WF
+0.7973), Aura 3 comparisons INSIDE, #auraBar, #1 proof sentence,
+per-fold table, Farm now box, thumbnail 768x480 checked. Previous
+5.55/3.20 duel is diagnostic only (wrong order, duplicated cover).
+10 independent judges, cover + facts vs Lead (A) / top 1-3 (B):
+R01 A7.6 B5.4; R02 A7.4 B5.1; R03 A7.5 B6.3; R04 A7.3 B6.3;
+R05 A7.7 B5.4; R06 A7.4 B6.1; R07 A7.7 B5.9; R08 A7.6 B6.4;
+R09 A7.6 B5.5; R10 A7.7 B5.6.
+Average A = 75.5/10 = 7.55/10 — above gate 7.0.
+Average B = 58.0/10 = 5.80/10 — BELOW gate 7.0.
+Judges: Aura INSIDE framing + integrity strong; WF under ~0.80,
+value/Brier mid-band not leading, 5-fold 3.44x robustness, EV-top
+rows dominated by Skip/Marginal. NOT LOLOS; do not submit.

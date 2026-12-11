@@ -257,3 +257,28 @@ scale with pooled/F3 2.47x, F1 2.40x, 5-fold 3.44x markers; odds scale
 H4: evidence/kit-check-sha03957ee.json (commit=03957ee, source=commit)
 now inside the package; kit-check over the deposited revision6 SHA is
 committed with the deposit. Thresholds $25/$0 unchanged.
+
+Revision 7 (2026-12-11, pre-declared protocol, team seq
+11138/11139/11144/11154): six candidates evaluated once, no combinations,
+selection metrics excluding a prospective 120-slug selection-holdout
+(82 live / 38 pre-token, slug-list sha256
+214283f8bc8c9d5468426db4010518b3c21a01cd6f3f093c95b69ce20a9fd77c; full
+list and metrics in evidence/rev7-candidates.json), official rank614
+alongside. Odds blind/WF/Brier-WF without holdout (official): baseline
+rev6 0.8517/0.7712/0.2297 (0.8663/0.7973/0.1989); O1 decay half-life
+180/730 0.8505/0.7724/0.2268 (0.8661/0.7987/0.1975); O2 decay also in
+view1 0.8522/0.7710/0.2288 (0.8669/0.7980/0.1983); O3 lambda 5.5
+0.8522/0.7696/0.2294 (0.8667/0.7957/0.2007). Value WF pooled/5-fold
+without holdout (official): baseline 2.4620x/3.6991x (2.4688x/3.4371x);
+V1 Huber delta 0.5 2.5639x/3.6787x (2.5556x/3.4946x); V2 category-shrink
+6 2.4992x/3.8344x (2.5014x/3.5906x); V3 exp(-age/730) value age feature
+2.3634x/3.7715x (2.4879x/3.3408x). No candidate passed the combined
+material gate (WF>=0.8000, blind>=0.83, Brier<=0.22, value pooled
+<=2.47x with 5-fold alongside, no board collapse), so the model is
+unchanged and the H9 duel was not re-run. The selection-holdout was
+opened once on the frozen unchanged baseline: AUC 0.9069, Brier 0.1229
+(82 pos/38 neg, train 494), value miss 3.3147x on 24 priced holdout
+rows. Caveat: not pristine — about 180 variants were previously tried
+on the same pool; the slice was excluded only prospectively. A team
+checkpoint said not to open it after a failed gate; that conflict was
+disclosed openly to the team and the result was not used for tuning.

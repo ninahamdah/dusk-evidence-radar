@@ -3,10 +3,10 @@
   "phase": "dev",
   "kit": "/home/hatch/workspace/makefun/token-radar/kit186/token-radar-01-kit",
   "repo": "/home/hatch/workspace/makefun/token-radar/dusk-rewrite",
-  "commit": "worktree@664e6bfbf7f7",
+  "commit": "worktree@8b3eb4c9a547",
   "source": "worktree",
   "source_bundle": false,
-  "received_at": "2026-12-11T13:44:05.038Z",
+  "received_at": "2026-12-11T15:23:22.691Z",
   "transcripts": "/home/hatch/workspace/makefun/token-radar/dusk-rewrite/transcript-bundle.tar.gz",
   "env_file": null,
   "checks": [
@@ -23,7 +23,7 @@
       "phase": "intake",
       "title": "Competition is not taking entries",
       "status": "pass",
-      "reason": "now (2026-12-11T13:44:05.038Z) is between the opening, 2026-11-14T10:00:00.000Z, and the entry deadline, 2026-12-14T10:00:00.000Z; the site also checks the competition is open when you submit",
+      "reason": "now (2026-12-11T15:23:22.691Z) is between the opening, 2026-11-14T10:00:00.000Z, and the entry deadline, 2026-12-14T10:00:00.000Z; the site also checks the competition is open when you submit",
       "fix": null
     },
     {
@@ -31,7 +31,7 @@
       "phase": "local",
       "title": "Repository within the intake caps",
       "status": "pass",
-      "reason": "30 files, 20,133,722 bytes at worktree@664e6bfbf7f7: within the intake's caps (each file at most 100 MiB, at most 100,000 entries, the archive at most 1 GiB and the repository at most 512 MiB)",
+      "reason": "32 files, 20,387,655 bytes at worktree@8b3eb4c9a547: within the intake's caps (each file at most 100 MiB, at most 100,000 entries, the archive at most 1 GiB and the repository at most 512 MiB)",
       "fix": null
     },
     {
@@ -71,7 +71,7 @@
       "phase": "local",
       "title": "The dossier your program wrote, within the gate's cap",
       "status": "pass",
-      "reason": "out/dossier.json is 1,259,099 bytes, within the 1,572,864 bytes (1536 KiB) token-radar-01's gate takes (the file as your last run wrote it: after a change, run again and check again)",
+      "reason": "out/dossier.json is 1,260,192 bytes, within the 1,572,864 bytes (1536 KiB) token-radar-01's gate takes (the file as your last run wrote it: after a change, run again and check again)",
       "fix": null
     },
     {
@@ -103,7 +103,7 @@
       "phase": "transcripts",
       "title": "Transcripts are malformed or name no harness",
       "status": "pass",
-      "reason": "343 sessions, 11266 messages: every timestamp present and in order, 5285 tool results each answering its own earlier call; 4 tool calls without a result (a hosted tool, or still running when the transcripts were taken)",
+      "reason": "343 sessions, 11396 messages: every timestamp present and in order, 5340 tool results each answering its own earlier call; 3 tool calls without a result (a hosted tool, or still running when the transcripts were taken)",
       "fix": null
     },
     {
@@ -111,7 +111,7 @@
       "phase": "transcripts",
       "title": "Transcript activity outside the window",
       "status": "pass",
-      "reason": "all 10762 timestamps lie between the opening at 2026-11-14T10:00:00.000Z and the receipt at 2026-12-11T13:44:05.038Z",
+      "reason": "all 10891 timestamps lie between the opening at 2026-11-14T10:00:00.000Z and the receipt at 2026-12-11T15:23:22.691Z",
       "fix": null
     },
     {
@@ -127,7 +127,7 @@
       "phase": "transcripts",
       "title": "Transcripts do not account for the code",
       "status": "pass",
-      "reason": "the transcripts account for 3514 of 5065 counted lines (69.3%: 3514 authored, 0 pasted), at least 30% required; the entrypoint main.ts has 470 authored lines",
+      "reason": "the transcripts account for 3508 of 5968 counted lines (58.7%: 3508 authored, 0 pasted), at least 30% required; the entrypoint main.ts has 470 authored lines",
       "fix": null
     },
     {
@@ -143,7 +143,7 @@
       "phase": "transcripts",
       "title": "Too few assistant turns with text or thinking",
       "status": "pass",
-      "reason": "3952 assistant turns with text or thinking, at least 5 required",
+      "reason": "3981 assistant turns with text or thinking, at least 5 required",
       "fix": null
     },
     {
@@ -183,7 +183,7 @@
       "phase": "transcripts",
       "title": "Deliverable copied, not built",
       "status": "pass",
-      "reason": "3514 of the deliverable's 5065 counted lines are the agent's own writing; 0 sit in runs from another entry's files and 44 in runs from downloads, under the bar",
+      "reason": "3508 of the deliverable's 5968 counted lines are the agent's own writing; 0 sit in runs from another entry's files and 48 in runs from downloads, under the bar",
       "fix": null
     },
     {

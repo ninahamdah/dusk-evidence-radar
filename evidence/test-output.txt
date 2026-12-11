@@ -1,6 +1,6 @@
 PASS deterministic board.json — 594572 bytes
 PASS deterministic data.js — 790262 bytes
-PASS deterministic dossier.json — 1028374 bytes
+PASS deterministic dossier.json — 993128 bytes
 PASS board has 198 rows — 198
 PASS ranks are exactly 1..198
 PASS implied values positive integers
@@ -19,10 +19,10 @@ PASS validation numbers are ours (rank614 gate + all758 transparency)
 PASS farm plan 8-10 costed steps
 PASS bootstrap rank ranges present
 PASS integrity + slug representation notes in meta
-PASS dashboard source under 60KB — 58915 bytes
+PASS dashboard source under 60KB — 58757 bytes
 PASS no http/https in dashboard attrs/css/imports
 PASS aura band literal on cover (markup + css + drawn scales)
-PASS 3 screenshots, each <=512KiB — 01-board.png:157012 02-detail.png:190801 03-filtered.png:376915
+PASS 3 screenshots, each <=512KiB — 01-board.png:127274 02-detail.png:192492 03-filtered.png:378630
 PASS 1 tabs present in markup
 PASS 2 chips counts sum to board — {"all":198,"Farm now":15,"Marginal":25,"Skip":158}
 PASS 2 chip filter Farm now — 15
@@ -43,7 +43,7 @@ PASS 9 sort by netHour
 PASS 9 sort by tvl
 PASS 9 sort by odds
 PASS 10 reset restores defaults incl. page 1
-PASS 11 export CSV = full filtered set — 39 rows + header
+PASS 11 export CSV = full filtered set — 1 rows + header
 PASS 11 export JSON = full filtered set
 PASS 12 pagination 20/page with range + clamping — page1 1-20, pages 10, last 181-198
 PASS 12 chip all: all 198 rows reachable via Next/Previous — 198 rows, 10 pages, last 18
@@ -66,9 +66,10 @@ PASS 16 detail scenario/why-this-rank/farm steps wired
 PASS status column separate in markup
 PASS verdict thresholds 25/0 (T-bill hurdle)
 PASS default capital $10,000 (farm re-base)
+PASS receipt-first cover + action-first default sort (Yuko 10428)
 PASS gap: implied_value_usd non-increasing in rank (sorted_by_value)
 PASS gap: every screenshot long side <= 1440 — 01-board.png:1440x1440 02-detail.png:1440x900 03-filtered.png:1440x1360
 PASS gap: dossier images are the committed screenshots (sha256) — 01-board.png 02-detail.png 03-filtered.png
 PASS gap: entry name is Dusk Evidence Radar everywhere, no old name
 
-72 passed, 0 failed
+73 passed, 0 failed

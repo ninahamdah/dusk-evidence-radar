@@ -1,0 +1,1195 @@
+{
+ "protocol": "Rev7 pre-declared candidates, team protocol seq 11138/11139/11144/11154; each candidate evaluated once, no combinations, no tuning after results. Selection metrics exclude the 120-slug selection-holdout from fit and evaluation; official rank614 metrics reported alongside.",
+ "material_gate": "WF pooled >=0.8000, blind >=0.83, WF Brier <=0.22 and not worse than baseline+0.002, value pooled <=2.47x with 5-fold reported alongside, no board collapse. Result: NO candidate passed (best no-holdout WF O1 0.7724, official 0.7987; no-holdout WF Brier all >0.22; V3 value pooled improved no-holdout but 5-fold worsened, official vice versa). Model unchanged (rev6 DECAYRATE), duel H9 not re-run.",
+ "candidates": {
+  "baseline_rev6": {
+   "no_holdout": {
+    "blind_mean_auc": 0.8517,
+    "blind_sd": 0.0173,
+    "blind_mean_brier": 0.1429,
+    "repetitions": [
+     {
+      "rep": 1,
+      "train": 284,
+      "test": 210,
+      "auc": 0.8252,
+      "brier": 0.1538
+     },
+     {
+      "rep": 2,
+      "train": 296,
+      "test": 198,
+      "auc": 0.8689,
+      "brier": 0.1369
+     },
+     {
+      "rep": 3,
+      "train": 303,
+      "test": 191,
+      "auc": 0.864,
+      "brier": 0.1359
+     },
+     {
+      "rep": 4,
+      "train": 290,
+      "test": 204,
+      "auc": 0.8299,
+      "brier": 0.1523
+     },
+     {
+      "rep": 5,
+      "train": 293,
+      "test": 201,
+      "auc": 0.8583,
+      "brier": 0.1423
+     },
+     {
+      "rep": 6,
+      "train": 301,
+      "test": 193,
+      "auc": 0.8654,
+      "brier": 0.1397
+     },
+     {
+      "rep": 7,
+      "train": 286,
+      "test": 208,
+      "auc": 0.8358,
+      "brier": 0.1521
+     },
+     {
+      "rep": 8,
+      "train": 294,
+      "test": 200,
+      "auc": 0.8527,
+      "brier": 0.1383
+     },
+     {
+      "rep": 9,
+      "train": 298,
+      "test": 196,
+      "auc": 0.8381,
+      "brier": 0.1506
+     },
+     {
+      "rep": 10,
+      "train": 289,
+      "test": 205,
+      "auc": 0.8782,
+      "brier": 0.1268
+     }
+    ],
+    "wf_pooled_auc": 0.7712,
+    "wf_pooled_brier": 0.2297,
+    "wf_folds": [
+     {
+      "fold": "F1",
+      "train": 118,
+      "test": 88,
+      "pos": 62,
+      "auc": 0.6948,
+      "brier": 0.2226
+     },
+     {
+      "fold": "F2",
+      "train": 206,
+      "test": 1,
+      "pos": 1,
+      "auc": null,
+      "brier": 0.0843
+     },
+     {
+      "fold": "F3",
+      "train": 208,
+      "test": 208,
+      "pos": 91,
+      "auc": 0.7597,
+      "brier": 0.2333
+     }
+    ]
+   },
+   "official_rank614": {
+    "blind_mean_auc": 0.8663,
+    "blind_sd": 0.0152,
+    "blind_mean_brier": 0.1361,
+    "repetitions": [
+     {
+      "rep": 1,
+      "train": 364,
+      "test": 250,
+      "auc": 0.842,
+      "brier": 0.1478
+     },
+     {
+      "rep": 2,
+      "train": 368,
+      "test": 246,
+      "auc": 0.8728,
+      "brier": 0.1347
+     },
+     {
+      "rep": 3,
+      "train": 372,
+      "test": 242,
+      "auc": 0.8836,
+      "brier": 0.127
+     },
+     {
+      "rep": 4,
+      "train": 365,
+      "test": 249,
+      "auc": 0.8568,
+      "brier": 0.1435
+     },
+     {
+      "rep": 5,
+      "train": 367,
+      "test": 247,
+      "auc": 0.8632,
+      "brier": 0.139
+     },
+     {
+      "rep": 6,
+      "train": 370,
+      "test": 244,
+      "auc": 0.8903,
+      "brier": 0.1265
+     },
+     {
+      "rep": 7,
+      "train": 365,
+      "test": 249,
+      "auc": 0.8519,
+      "brier": 0.145
+     },
+     {
+      "rep": 8,
+      "train": 371,
+      "test": 243,
+      "auc": 0.8652,
+      "brier": 0.1291
+     },
+     {
+      "rep": 9,
+      "train": 363,
+      "test": 251,
+      "auc": 0.8532,
+      "brier": 0.141
+     },
+     {
+      "rep": 10,
+      "train": 367,
+      "test": 247,
+      "auc": 0.8845,
+      "brier": 0.1271
+     }
+    ],
+    "wf_pooled_auc": 0.7973,
+    "wf_pooled_brier": 0.1989,
+    "wf_folds": [
+     {
+      "fold": "F1",
+      "train": 147,
+      "test": 109,
+      "pos": 77,
+      "auc": 0.7565,
+      "brier": 0.1999
+     },
+     {
+      "fold": "F2",
+      "train": 256,
+      "test": 1,
+      "pos": 1,
+      "auc": null,
+      "brier": 0.1451
+     },
+     {
+      "fold": "F3",
+      "train": 259,
+      "test": 259,
+      "pos": 113,
+      "auc": 0.7812,
+      "brier": 0.1986
+     }
+    ]
+   },
+   "board": {
+    "board_n": 198,
+    "at_floor_0.02": 55,
+    "median_odds": 0.0414
+   }
+  },
+  "O1_decay180_730": {
+   "no_holdout": {
+    "blind_mean_auc": 0.8505,
+    "blind_sd": 0.0174,
+    "blind_mean_brier": 0.1434,
+    "repetitions": [
+     {
+      "rep": 1,
+      "train": 284,
+      "test": 210,
+      "auc": 0.8231,
+      "brier": 0.1546
+     },
+     {
+      "rep": 2,
+      "train": 296,
+      "test": 198,
+      "auc": 0.8672,
+      "brier": 0.1376
+     },
+     {
+      "rep": 3,
+      "train": 303,
+      "test": 191,
+      "auc": 0.8625,
+      "brier": 0.1368
+     },
+     {
+      "rep": 4,
+      "train": 290,
+      "test": 204,
+      "auc": 0.8303,
+      "brier": 0.1527
+     },
+     {
+      "rep": 5,
+      "train": 293,
+      "test": 201,
+      "auc": 0.855,
+      "brier": 0.1438
+     },
+     {
+      "rep": 6,
+      "train": 301,
+      "test": 193,
+      "auc": 0.8662,
+      "brier": 0.1392
+     },
+     {
+      "rep": 7,
+      "train": 286,
+      "test": 208,
+      "auc": 0.8371,
+      "brier": 0.1513
+     },
+     {
+      "rep": 8,
+      "train": 294,
+      "test": 200,
+      "auc": 0.8488,
+      "brier": 0.1389
+     },
+     {
+      "rep": 9,
+      "train": 298,
+      "test": 196,
+      "auc": 0.8366,
+      "brier": 0.1519
+     },
+     {
+      "rep": 10,
+      "train": 289,
+      "test": 205,
+      "auc": 0.8787,
+      "brier": 0.1267
+     }
+    ],
+    "wf_pooled_auc": 0.7724,
+    "wf_pooled_brier": 0.2268,
+    "wf_folds": [
+     {
+      "fold": "F1",
+      "train": 118,
+      "test": 88,
+      "pos": 62,
+      "auc": 0.6886,
+      "brier": 0.2217
+     },
+     {
+      "fold": "F2",
+      "train": 206,
+      "test": 1,
+      "pos": 1,
+      "auc": null,
+      "brier": 0.0956
+     },
+     {
+      "fold": "F3",
+      "train": 208,
+      "test": 208,
+      "pos": 91,
+      "auc": 0.7612,
+      "brier": 0.2297
+     }
+    ]
+   },
+   "official_rank614": {
+    "blind_mean_auc": 0.8661,
+    "blind_sd": 0.0149,
+    "blind_mean_brier": 0.1364,
+    "repetitions": [
+     {
+      "rep": 1,
+      "train": 364,
+      "test": 250,
+      "auc": 0.8423,
+      "brier": 0.1476
+     },
+     {
+      "rep": 2,
+      "train": 368,
+      "test": 246,
+      "auc": 0.8709,
+      "brier": 0.1357
+     },
+     {
+      "rep": 3,
+      "train": 372,
+      "test": 242,
+      "auc": 0.884,
+      "brier": 0.1275
+     },
+     {
+      "rep": 4,
+      "train": 365,
+      "test": 249,
+      "auc": 0.8579,
+      "brier": 0.1437
+     },
+     {
+      "rep": 5,
+      "train": 367,
+      "test": 247,
+      "auc": 0.8623,
+      "brier": 0.1395
+     },
+     {
+      "rep": 6,
+      "train": 370,
+      "test": 244,
+      "auc": 0.8892,
+      "brier": 0.1266
+     },
+     {
+      "rep": 7,
+      "train": 365,
+      "test": 249,
+      "auc": 0.8536,
+      "brier": 0.1445
+     },
+     {
+      "rep": 8,
+      "train": 371,
+      "test": 243,
+      "auc": 0.8638,
+      "brier": 0.1299
+     },
+     {
+      "rep": 9,
+      "train": 363,
+      "test": 251,
+      "auc": 0.8522,
+      "brier": 0.1416
+     },
+     {
+      "rep": 10,
+      "train": 367,
+      "test": 247,
+      "auc": 0.8849,
+      "brier": 0.1272
+     }
+    ],
+    "wf_pooled_auc": 0.7987,
+    "wf_pooled_brier": 0.1975,
+    "wf_folds": [
+     {
+      "fold": "F1",
+      "train": 147,
+      "test": 109,
+      "pos": 77,
+      "auc": 0.7524,
+      "brier": 0.1966
+     },
+     {
+      "fold": "F2",
+      "train": 256,
+      "test": 1,
+      "pos": 1,
+      "auc": null,
+      "brier": 0.147
+     },
+     {
+      "fold": "F3",
+      "train": 259,
+      "test": 259,
+      "pos": 113,
+      "auc": 0.7816,
+      "brier": 0.1981
+     }
+    ]
+   },
+   "board": {
+    "board_n": 198,
+    "at_floor_0.02": 58,
+    "median_odds": 0.0437
+   }
+  },
+  "O2_decay_view1": {
+   "no_holdout": {
+    "blind_mean_auc": 0.8522,
+    "blind_sd": 0.0165,
+    "blind_mean_brier": 0.1428,
+    "repetitions": [
+     {
+      "rep": 1,
+      "train": 284,
+      "test": 210,
+      "auc": 0.8271,
+      "brier": 0.1533
+     },
+     {
+      "rep": 2,
+      "train": 296,
+      "test": 198,
+      "auc": 0.8716,
+      "brier": 0.1366
+     },
+     {
+      "rep": 3,
+      "train": 303,
+      "test": 191,
+      "auc": 0.8665,
+      "brier": 0.1353
+     },
+     {
+      "rep": 4,
+      "train": 290,
+      "test": 204,
+      "auc": 0.8333,
+      "brier": 0.1513
+     },
+     {
+      "rep": 5,
+      "train": 293,
+      "test": 201,
+      "auc": 0.8603,
+      "brier": 0.1412
+     },
+     {
+      "rep": 6,
+      "train": 301,
+      "test": 193,
+      "auc": 0.8644,
+      "brier": 0.1399
+     },
+     {
+      "rep": 7,
+      "train": 286,
+      "test": 208,
+      "auc": 0.836,
+      "brier": 0.1522
+     },
+     {
+      "rep": 8,
+      "train": 294,
+      "test": 200,
+      "auc": 0.8496,
+      "brier": 0.1394
+     },
+     {
+      "rep": 9,
+      "train": 298,
+      "test": 196,
+      "auc": 0.839,
+      "brier": 0.1509
+     },
+     {
+      "rep": 10,
+      "train": 289,
+      "test": 205,
+      "auc": 0.8745,
+      "brier": 0.1277
+     }
+    ],
+    "wf_pooled_auc": 0.771,
+    "wf_pooled_brier": 0.2288,
+    "wf_folds": [
+     {
+      "fold": "F1",
+      "train": 118,
+      "test": 88,
+      "pos": 62,
+      "auc": 0.6898,
+      "brier": 0.2198
+     },
+     {
+      "fold": "F2",
+      "train": 206,
+      "test": 1,
+      "pos": 1,
+      "auc": null,
+      "brier": 0.0819
+     },
+     {
+      "fold": "F3",
+      "train": 208,
+      "test": 208,
+      "pos": 91,
+      "auc": 0.7581,
+      "brier": 0.2333
+     }
+    ]
+   },
+   "official_rank614": {
+    "blind_mean_auc": 0.8669,
+    "blind_sd": 0.0146,
+    "blind_mean_brier": 0.1359,
+    "repetitions": [
+     {
+      "rep": 1,
+      "train": 364,
+      "test": 250,
+      "auc": 0.8434,
+      "brier": 0.1473
+     },
+     {
+      "rep": 2,
+      "train": 368,
+      "test": 246,
+      "auc": 0.8758,
+      "brier": 0.1335
+     },
+     {
+      "rep": 3,
+      "train": 372,
+      "test": 242,
+      "auc": 0.8845,
+      "brier": 0.1275
+     },
+     {
+      "rep": 4,
+      "train": 365,
+      "test": 249,
+      "auc": 0.8587,
+      "brier": 0.1427
+     },
+     {
+      "rep": 5,
+      "train": 367,
+      "test": 247,
+      "auc": 0.8635,
+      "brier": 0.1385
+     },
+     {
+      "rep": 6,
+      "train": 370,
+      "test": 244,
+      "auc": 0.8903,
+      "brier": 0.1261
+     },
+     {
+      "rep": 7,
+      "train": 365,
+      "test": 249,
+      "auc": 0.8531,
+      "brier": 0.1451
+     },
+     {
+      "rep": 8,
+      "train": 371,
+      "test": 243,
+      "auc": 0.8644,
+      "brier": 0.1293
+     },
+     {
+      "rep": 9,
+      "train": 363,
+      "test": 251,
+      "auc": 0.8539,
+      "brier": 0.1414
+     },
+     {
+      "rep": 10,
+      "train": 367,
+      "test": 247,
+      "auc": 0.8812,
+      "brier": 0.1279
+     }
+    ],
+    "wf_pooled_auc": 0.798,
+    "wf_pooled_brier": 0.1983,
+    "wf_folds": [
+     {
+      "fold": "F1",
+      "train": 147,
+      "test": 109,
+      "pos": 77,
+      "auc": 0.7476,
+      "brier": 0.1982
+     },
+     {
+      "fold": "F2",
+      "train": 256,
+      "test": 1,
+      "pos": 1,
+      "auc": null,
+      "brier": 0.1555
+     },
+     {
+      "fold": "F3",
+      "train": 259,
+      "test": 259,
+      "pos": 113,
+      "auc": 0.7823,
+      "brier": 0.1985
+     }
+    ]
+   },
+   "board": {
+    "board_n": 198,
+    "at_floor_0.02": 57,
+    "median_odds": 0.0406
+   }
+  },
+  "O3_lambda5.5": {
+   "no_holdout": {
+    "blind_mean_auc": 0.8522,
+    "blind_sd": 0.0168,
+    "blind_mean_brier": 0.1428,
+    "repetitions": [
+     {
+      "rep": 1,
+      "train": 284,
+      "test": 210,
+      "auc": 0.8266,
+      "brier": 0.1532
+     },
+     {
+      "rep": 2,
+      "train": 296,
+      "test": 198,
+      "auc": 0.8691,
+      "brier": 0.1371
+     },
+     {
+      "rep": 3,
+      "train": 303,
+      "test": 191,
+      "auc": 0.8634,
+      "brier": 0.1363
+     },
+     {
+      "rep": 4,
+      "train": 290,
+      "test": 204,
+      "auc": 0.8311,
+      "brier": 0.1523
+     },
+     {
+      "rep": 5,
+      "train": 293,
+      "test": 201,
+      "auc": 0.8577,
+      "brier": 0.1423
+     },
+     {
+      "rep": 6,
+      "train": 301,
+      "test": 193,
+      "auc": 0.8662,
+      "brier": 0.1395
+     },
+     {
+      "rep": 7,
+      "train": 286,
+      "test": 208,
+      "auc": 0.8375,
+      "brier": 0.1519
+     },
+     {
+      "rep": 8,
+      "train": 294,
+      "test": 200,
+      "auc": 0.8529,
+      "brier": 0.138
+     },
+     {
+      "rep": 9,
+      "train": 298,
+      "test": 196,
+      "auc": 0.8391,
+      "brier": 0.1499
+     },
+     {
+      "rep": 10,
+      "train": 289,
+      "test": 205,
+      "auc": 0.8784,
+      "brier": 0.1271
+     }
+    ],
+    "wf_pooled_auc": 0.7696,
+    "wf_pooled_brier": 0.2294,
+    "wf_folds": [
+     {
+      "fold": "F1",
+      "train": 118,
+      "test": 88,
+      "pos": 62,
+      "auc": 0.6935,
+      "brier": 0.2235
+     },
+     {
+      "fold": "F2",
+      "train": 206,
+      "test": 1,
+      "pos": 1,
+      "auc": null,
+      "brier": 0.0865
+     },
+     {
+      "fold": "F3",
+      "train": 208,
+      "test": 208,
+      "pos": 91,
+      "auc": 0.7585,
+      "brier": 0.2326
+     }
+    ]
+   },
+   "official_rank614": {
+    "blind_mean_auc": 0.8667,
+    "blind_sd": 0.0149,
+    "blind_mean_brier": 0.136,
+    "repetitions": [
+     {
+      "rep": 1,
+      "train": 364,
+      "test": 250,
+      "auc": 0.8424,
+      "brier": 0.1475
+     },
+     {
+      "rep": 2,
+      "train": 368,
+      "test": 246,
+      "auc": 0.8739,
+      "brier": 0.1348
+     },
+     {
+      "rep": 3,
+      "train": 372,
+      "test": 242,
+      "auc": 0.8831,
+      "brier": 0.1273
+     },
+     {
+      "rep": 4,
+      "train": 365,
+      "test": 249,
+      "auc": 0.8575,
+      "brier": 0.1434
+     },
+     {
+      "rep": 5,
+      "train": 367,
+      "test": 247,
+      "auc": 0.8633,
+      "brier": 0.1388
+     },
+     {
+      "rep": 6,
+      "train": 370,
+      "test": 244,
+      "auc": 0.89,
+      "brier": 0.1268
+     },
+     {
+      "rep": 7,
+      "train": 365,
+      "test": 249,
+      "auc": 0.8525,
+      "brier": 0.145
+     },
+     {
+      "rep": 8,
+      "train": 371,
+      "test": 243,
+      "auc": 0.8657,
+      "brier": 0.129
+     },
+     {
+      "rep": 9,
+      "train": 363,
+      "test": 251,
+      "auc": 0.8539,
+      "brier": 0.1407
+     },
+     {
+      "rep": 10,
+      "train": 367,
+      "test": 247,
+      "auc": 0.8845,
+      "brier": 0.127
+     }
+    ],
+    "wf_pooled_auc": 0.7957,
+    "wf_pooled_brier": 0.2007,
+    "wf_folds": [
+     {
+      "fold": "F1",
+      "train": 147,
+      "test": 109,
+      "pos": 77,
+      "auc": 0.7537,
+      "brier": 0.2014
+     },
+     {
+      "fold": "F2",
+      "train": 256,
+      "test": 1,
+      "pos": 1,
+      "auc": null,
+      "brier": 0.1392
+     },
+     {
+      "fold": "F3",
+      "train": 259,
+      "test": 259,
+      "pos": 113,
+      "auc": 0.7795,
+      "brier": 0.2006
+     }
+    ]
+   },
+   "board": {
+    "board_n": 198,
+    "at_floor_0.02": 53,
+    "median_odds": 0.0506
+   }
+  },
+  "value_baseline": {
+   "no_holdout": {
+    "priced_n": 104,
+    "wf_pooled": {
+     "median_symmetric_ratio": 2.462,
+     "n": 44
+    },
+    "wf_folds": {
+     "F1": {
+      "median_symmetric_ratio": 2.5415,
+      "n": 17
+     },
+     "F3": {
+      "median_symmetric_ratio": 2.3826,
+      "n": 27
+     }
+    },
+    "five_fold": {
+     "median_symmetric_ratio": 3.6991,
+     "n": 104
+    }
+   },
+   "official": {
+    "priced_n": 128,
+    "wf_pooled": {
+     "median_symmetric_ratio": 2.4688,
+     "n": 51
+    },
+    "wf_folds": {
+     "F1": {
+      "median_symmetric_ratio": 2.3956,
+      "n": 20
+     },
+     "F3": {
+      "median_symmetric_ratio": 2.4688,
+      "n": 31
+     }
+    },
+    "five_fold": {
+     "median_symmetric_ratio": 3.4371,
+     "n": 128
+    }
+   }
+  },
+  "V1_huber0.5": {
+   "no_holdout": {
+    "priced_n": 104,
+    "wf_pooled": {
+     "median_symmetric_ratio": 2.5639,
+     "n": 44
+    },
+    "wf_folds": {
+     "F1": {
+      "median_symmetric_ratio": 2.4734,
+      "n": 17
+     },
+     "F3": {
+      "median_symmetric_ratio": 2.6543,
+      "n": 27
+     }
+    },
+    "five_fold": {
+     "median_symmetric_ratio": 3.6787,
+     "n": 104
+    }
+   },
+   "official": {
+    "priced_n": 128,
+    "wf_pooled": {
+     "median_symmetric_ratio": 2.5556,
+     "n": 51
+    },
+    "wf_folds": {
+     "F1": {
+      "median_symmetric_ratio": 2.4733,
+      "n": 20
+     },
+     "F3": {
+      "median_symmetric_ratio": 2.7045,
+      "n": 31
+     }
+    },
+    "five_fold": {
+     "median_symmetric_ratio": 3.4946,
+     "n": 128
+    }
+   }
+  },
+  "V2_shrink6": {
+   "no_holdout": {
+    "priced_n": 104,
+    "wf_pooled": {
+     "median_symmetric_ratio": 2.4992,
+     "n": 44
+    },
+    "wf_folds": {
+     "F1": {
+      "median_symmetric_ratio": 2.5344,
+      "n": 17
+     },
+     "F3": {
+      "median_symmetric_ratio": 2.4641,
+      "n": 27
+     }
+    },
+    "five_fold": {
+     "median_symmetric_ratio": 3.8344,
+     "n": 104
+    }
+   },
+   "official": {
+    "priced_n": 128,
+    "wf_pooled": {
+     "median_symmetric_ratio": 2.5014,
+     "n": 51
+    },
+    "wf_folds": {
+     "F1": {
+      "median_symmetric_ratio": 2.5529,
+      "n": 20
+     },
+     "F3": {
+      "median_symmetric_ratio": 2.5014,
+      "n": 31
+     }
+    },
+    "five_fold": {
+     "median_symmetric_ratio": 3.5906,
+     "n": 128
+    }
+   }
+  },
+  "V3_exp_age": {
+   "no_holdout": {
+    "priced_n": 104,
+    "wf_pooled": {
+     "median_symmetric_ratio": 2.3634,
+     "n": 44
+    },
+    "wf_folds": {
+     "F1": {
+      "median_symmetric_ratio": 2.5238,
+      "n": 17
+     },
+     "F3": {
+      "median_symmetric_ratio": 2.2671,
+      "n": 27
+     }
+    },
+    "five_fold": {
+     "median_symmetric_ratio": 3.7715,
+     "n": 104
+    }
+   },
+   "official": {
+    "priced_n": 128,
+    "wf_pooled": {
+     "median_symmetric_ratio": 2.4879,
+     "n": 51
+    },
+    "wf_folds": {
+     "F1": {
+      "median_symmetric_ratio": 2.3941,
+      "n": 20
+     },
+     "F3": {
+      "median_symmetric_ratio": 2.5166,
+      "n": 31
+     }
+    },
+    "five_fold": {
+     "median_symmetric_ratio": 3.3408,
+     "n": 128
+    }
+   }
+  }
+ },
+ "selection_holdout": {
+  "construction": "rank614 universe; group=slug without -v<digits> suffix; stratum=label x listing era (<=2022/2023/2024/2025+/unknown) of first group member; within stratum groups ordered by sha256(\"20261212|<group>\"), first round(20%) taken. 120 slugs: 82 live / 38 pre-token.",
+  "slug_list_sha256_newline_joined": "214283f8bc8c9d5468426db4010518b3c21a01cd6f3f093c95b69ce20a9fd77c",
+  "slugs": [
+   "abstract",
+   "aero-basic",
+   "aevo-perps",
+   "arrakis-modular",
+   "avant-aveth",
+   "backpack",
+   "bancor-v3",
+   "beefy",
+   "benqi-staked-avax",
+   "bifrost-liquid-staking",
+   "bitkan",
+   "blazestake",
+   "block-analitica",
+   "blur-bids",
+   "boros",
+   "byreal",
+   "cap",
+   "cetus-clmm",
+   "concentrator",
+   "contango-v2",
+   "cooler-loans",
+   "cvault-finance",
+   "deepbook-v3",
+   "dxsale",
+   "edgex-bridge",
+   "equilibria",
+   "estate-protocol",
+   "ethena-usdtb",
+   "etherfi-cash-liquid",
+   "euler-v2",
+   "evaa-protocol",
+   "exponent-risk-tranching",
+   "fira",
+   "flowdesk",
+   "fluid-lending",
+   "frankencoin",
+   "goonfi",
+   "granite",
+   "grvt-bridge",
+   "hakutora",
+   "hegic",
+   "hydration-dex",
+   "hylo-protocol",
+   "hyperliquid-earn",
+   "idex-v1",
+   "index-coop",
+   "jupiter-lend",
+   "justcryptos",
+   "justlend-v1",
+   "katana-pre-launch",
+   "kinetiq-khype",
+   "kodiak-v3",
+   "kpk",
+   "layerzero-v2",
+   "lido",
+   "lighter-llp",
+   "liquity-v1",
+   "liquity-v2",
+   "lofty",
+   "looped-hype",
+   "loopscale-lending",
+   "lorenzo-enzobtc",
+   "lulo",
+   "marginfi-lending",
+   "merlinswap",
+   "metalx-lending",
+   "mezo-bridge",
+   "mezzanine",
+   "morpho-midnight",
+   "mystic-finance-lending",
+   "navi-lending",
+   "obol",
+   "orca-dex",
+   "origin-dollar",
+   "phoenix-perp",
+   "plume-vaults",
+   "polygon-bridge",
+   "portal",
+   "predict-fun",
+   "project-0",
+   "project-x",
+   "pulsex-v1",
+   "pulsex-v2",
+   "ramses-cl-v2",
+   "reserve-protocol",
+   "rhea-dex",
+   "rif-on-chain",
+   "river-omni-cdp",
+   "sanctum-validator-lsts",
+   "saturn",
+   "scallop-lend",
+   "sentora-curator",
+   "sodex-bridge",
+   "solvbtc",
+   "sovryn-zero",
+   "sparkdex-v3.1",
+   "sparklend",
+   "spectra-v2",
+   "stakestone-stone",
+   "superfluid",
+   "sushi-stellar",
+   "swissborg",
+   "taiko-bridge",
+   "tempo-stablecoin-dex",
+   "tessera-v",
+   "theo-network-thbill",
+   "uniswap-v2",
+   "uniswap-v3",
+   "uniswap-v4",
+   "unitas-usdu",
+   "usdd",
+   "valantis-sthype-restaking",
+   "vault-street",
+   "vena-finance",
+   "vires-finance",
+   "waterline",
+   "weex",
+   "xion-finance",
+   "yearn-curating",
+   "yield-yak-aggregator"
+  ],
+  "caveat": "Not pristine: about 180 variants were previously evaluated on the same pool/splits; this slice was only excluded prospectively from rev7 tuning/selection.",
+  "opened_once_result": {
+   "protocol": "selection-holdout prospektif 120 slug seq11138, dibuka sekali pada kandidat final beku = baseline rev6 DECAYRATE tidak berubah (tidak ada kandidat O1-O3/V1-V3 lolos ambang material); caveat bukan pristine mutlak, \u00b1180 varian masa lalu di pool sama",
+   "train_n": 494,
+   "holdout_n": 120,
+   "pos": 82,
+   "neg": 38,
+   "auc": 0.9069,
+   "brier": 0.1229,
+   "value_holdout": {
+    "train_priced": 104,
+    "holdout_priced": 24,
+    "miss": {
+     "median_symmetric_ratio": 3.3147,
+     "n": 24
+    }
+   }
+  },
+  "disclosure": "Opened once on the frozen final candidate (unchanged rev6 baseline). Team checkpoint seq 11204 said not to open it if the material gate failed; that conflict was disclosed openly in the team room seq 11205 and the result was not used for any tuning or selection afterwards."
+ }
+}

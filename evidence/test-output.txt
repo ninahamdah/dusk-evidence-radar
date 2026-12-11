@@ -1,6 +1,6 @@
 PASS deterministic board.json — 594572 bytes
 PASS deterministic data.js — 790262 bytes
-PASS deterministic dossier.json — 1259099 bytes
+PASS deterministic dossier.json — 1260192 bytes
 PASS board has 198 rows — 198
 PASS ranks are exactly 1..198
 PASS implied values positive integers
@@ -19,10 +19,10 @@ PASS validation numbers are ours (rank614 gate + all758 transparency)
 PASS farm plan 8-10 costed steps
 PASS bootstrap rank ranges present
 PASS integrity + slug representation notes in meta
-PASS dashboard source under 60KB — 59899 bytes
+PASS dashboard source under 60KB — 59988 bytes
 PASS no http/https in dashboard attrs/css/imports
 PASS aura band literal on cover (markup + css + drawn scales)
-PASS 4 screenshots, each <=512KiB — 01-board.png:129287 02-detail.png:226751 03-filtered.png:378630 04-validation.png:162177
+PASS 4 screenshots, each <=512KiB — 01-board.png:129287 02-detail.png:226751 03-filtered.png:378630 04-validation.png:162928
 PASS 1 tabs present in markup
 PASS 2 chips counts sum to board — {"all":198,"Farm now":15,"Marginal":25,"Skip":158}
 PASS 2 chip filter Farm now — 15

@@ -400,10 +400,17 @@ if (typeof document !== "undefined" && typeof window !== "undefined" && window.R
       '<article class="model-card"><h2>VALIDATION — OUR OWN NUMBERS</h2>' +
       '<div class="kv"><span>rank614 blind AUC</span><b>' + V.blind_auc + "</b></div>" +
       '<div class="kv"><span>rank614 walk-forward AUC</span><b>' + V.walk_forward_auc + "</b></div>" +
-      '<div class="kv"><span>all758 blind AUC (transparency)</span><b>' + V.all758_blind_auc + "</b></div>" +
-      '<div class="kv"><span>all758 walk-forward AUC</span><b>' + V.all758_walk_forward_auc + "</b></div>" +
+      '<div class="kv"><span>all-758 blind AUC (transparency)</span><b>' + V.all758_blind_auc + "</b></div>" +
+      '<div class="kv"><span>all-758 walk-forward AUC</span><b>' + V.all758_walk_forward_auc + "</b></div>" +
       '<div class="kv"><span>Placebo AUC (rejected)</span><b>' + V.placebo_auc + "</b></div>" +
       "<p>" + esc(V.note) + "</p></article></div>" +
+      '<h2 class="view-title">Held-out evidence, open — per-fold, ablation, fit (frame 4)</h2>' +
+      [["Per-fold WF odds","Train","Test","AUC","Brier","F1|147|109|0.7565|0.1999","F2|256|1|— (n=1)|0.1451","F3|259|259|0.7812|0.1986","Pooled||369|0.7973|0.1989","Blind 60/40 ×10|~367|~247|0.8663 ±0.0152|0.1361","Placebo permuted|||0.4752 rejected|0.2821"],
+       ["Per-fold value miss","n","Miss","Note","F1/F3/pooled|20/31/51|2.40×/2.47×/2.47×|mean |log10 err| 0.6796","5-fold/random|128|3.44×/3.82×|worse — reported"],
+       ["Ablation","Blind","WF","Verdict","Four-model|0.8603|0.7952|baseline Brier 0.2013","+DECAYRATE shipped|0.8663|0.7973|Brier 0.1989, fresh hash 0.8621→0.8703, temporal 0.6800→0.7004","Median-logit/relational/clone|down/0.8645/—|0.8000/0.7872/0.764–0.771|REJECTED floor/temporal/leak"]]
+      .map(function(t){return "<table><thead><tr>"+t.slice(0,t.length>7?5:4).map(function(h){return "<th>"+h+"</th>"}).join("")+"</tr></thead><tbody>"+
+        t.slice(t.length>7?5:4).map(function(r){return "<tr>"+r.split("|").map(function(c){return "<td>"+c+"</td>"}).join("")+"</tr>"}).join("")+"</tbody></table>"}).join("") +
+      '<p class="fine">Fit: Huber δ=1.0 IRLS ×50, 128 priced comps, no growth; mcap/TVL median 0.214 (p25 0.047, p75 1.047); odds 4-model logit avg L2 λ=4.5, train-only recalibration; floor 81/198 at 0.02, median 0.0295; ~180+ variants, no untouched holdout.</p>' +
       '<h2 class="view-title">Peer ratios by category</h2><div class="table-wrap tall"><table>' +
       "<thead><tr><th>Category</th><th class='num'>Priced peers</th><th class='num'>Median mcap/TVL</th><th>Pricing basis</th><th class='num'>Category live-rate</th></tr></thead><tbody>" +
       D.peer_table.map(function (r) {

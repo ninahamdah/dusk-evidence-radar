@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="description" content="Dusk Evidence Radar ranks 198 pre-token protocols by expected launch value. Pool EV over the 198 ranked rows totals $122,400,481 (~$122.4M), the sum of ev_value_usd, deposited as accounting.pool_ev_usd in board.json; pool gross implied value totals $2,666,730,809 (~$2.67B).">
+<meta name="description" content="Dusk Evidence Radar ranks 198 pre-token protocols by expected launch value. Pool EV $122.4M over 198 ranked rows.">
 <title>Dusk Evidence Radar — pre-token protocols worth farming</title>
 <link rel="stylesheet" href="app.css">
 </head>
@@ -32,7 +32,7 @@
 <div class="receipt-head"><h2>01 · RECEIPT — WHAT PAYS, FIRST</h2><p>$10k / 12-week plan · Farm now ≥ $25/h · Marginal ≥ $0/h</p></div>
 <div class="receipt-grid">
 <div class="receipt-hero"><span class="receipt-num">15</span><div><strong>FARM NOW</strong><span>10 strong ≥ $50/h</span><span>best #20 MetalX Swap $250/h · pool EV $122.4M / 198 ranked</span></div></div>
-<div class="receipt-kpi"><strong>0.8663</strong><span>BLIND AUC</span><small>rank614 60/40 ×10</small><i style="width:87%"></i></div>
+<div class="receipt-kpi"><strong>0.8663</strong><span>BLIND AUC</span><small>rank614 · 60/40 split ×10 folds</small><i style="width:87%"></i></div>
 <div class="receipt-kpi"><strong>0.7973</strong><span>WALK-FWD AUC</span><small>just under class ~0.80</small><i style="width:80%"></i></div>
 <div class="receipt-kpi"><strong>2.47×</strong><span>VALUE MISS</span><small>INSIDE top ×2.08–×2.81</small><i style="width:62%"></i></div>
 <div class="receipt-kpi"><strong>0.1989</strong><span>WF BRIER</span><small>INSIDE top 0.168–0.227</small><i style="width:49%"></i></div>
@@ -42,7 +42,7 @@
 <section class="aura-bar" id="auraBar" aria-label="Aura comparison: our held-out numbers against the top band, drawn to scale">
 <div class="aura-bar-head">
 <h2>02 · AURA BAND — OUR HELD-OUT NUMBERS vs TOP-10 BAND</h2>
-<p>one scale each · drawn to scale</p>
+<p>drawn to scale · per-fold + ablation + placebo open in frame 4 / VALIDATION</p>
 </div>
 <div class="aura-bar-grid">
 <article class="aura-metric aura-value">
@@ -114,7 +114,7 @@
 </article>
 <article class="panel counter-panel">
 <h2>COUNTER-EVIDENCE</h2>
-<p>All758 transparency is weaker (0.7968 / 0.7550), WF Brier worsened to 0.1989, 5-fold value miss is 3.44× and random-5-fold 3.82× (worse than before), and the ensemble was selected from about 180+ variants on the same locked splits. A fresh-partition holdout check (hash splits + temporal cut, never used for selection before) scored the shipped model 0.8959 / 0.8370 AUC; a new relational-feature candidate won the random holdout but lost walk-forward and was rejected, not shipped. Farm verdicts assume 5% drop-share, 50% eligibility, passive capital.</p>
+<p>All-758 transparency is weaker (0.7968 / 0.7550), WF Brier worsened to 0.1989, 5-fold value miss is 3.44× and random-5-fold 3.82× (worse than before), and the ensemble was selected from about 180+ variants on the same locked splits. Fresh partitions reuse the same rows, not external data. Farm verdicts assume 5% drop-share, 50% eligibility, passive capital.</p>
 </article>
 </div>
 
@@ -202,7 +202,7 @@ lambda 2 — rejected, floor pile-up: <strong>0.8576 / 0.8027</strong></p>
 <article class="panel">
 <h2>RANGE HONESTY</h2>
 <p>An implied value is a scenario, not a promise. Each row shows a residual P25–P75 range from the value fit and a bootstrap rank range (value model refit per resample); the detail view widens that to a low–high scenario.</p>
-<p class="fine">Our measured rank614 blind AUC is <strong>0.8663</strong> (walk-forward 0.7973, Brier 0.1989); all758 transparency blind is 0.7968 (walk-forward 0.7550).</p>
+<p class="fine">Our measured rank614 blind AUC is <strong>0.8663</strong> (walk-forward 0.7973, Brier 0.1989); all-758 transparency blind is 0.7968 (walk-forward 0.7550).</p>
 </article>
 </div>
 

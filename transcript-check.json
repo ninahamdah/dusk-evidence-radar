@@ -2,12 +2,12 @@
   "competition": "token-radar-01",
   "phase": "dev",
   "kit": "/home/hatch/workspace/makefun/token-radar/kit186/token-radar-01-kit",
-  "repo": "/home/hatch/workspace/makefun/token-radar/dusk-rewrite",
-  "commit": "worktree@8b3eb4c9a547",
-  "source": "worktree",
+  "repo": "/tmp/dusk-fresh-72cbff2",
+  "commit": "72cbff2a6d98265a3cde053d25d9ff95167acf36",
+  "source": "commit",
   "source_bundle": false,
-  "received_at": "2026-12-11T15:23:22.691Z",
-  "transcripts": "/home/hatch/workspace/makefun/token-radar/dusk-rewrite/transcript-bundle.tar.gz",
+  "received_at": "2026-12-11T15:30:46.100Z",
+  "transcripts": "/tmp/dusk-fresh-72cbff2/transcript-bundle.tar.gz",
   "env_file": null,
   "checks": [
     {
@@ -23,7 +23,7 @@
       "phase": "intake",
       "title": "Competition is not taking entries",
       "status": "pass",
-      "reason": "now (2026-12-11T15:23:22.691Z) is between the opening, 2026-11-14T10:00:00.000Z, and the entry deadline, 2026-12-14T10:00:00.000Z; the site also checks the competition is open when you submit",
+      "reason": "now (2026-12-11T15:30:46.100Z) is between the opening, 2026-11-14T10:00:00.000Z, and the entry deadline, 2026-12-14T10:00:00.000Z; the site also checks the competition is open when you submit",
       "fix": null
     },
     {
@@ -31,7 +31,7 @@
       "phase": "local",
       "title": "Repository within the intake caps",
       "status": "pass",
-      "reason": "32 files, 20,387,655 bytes at worktree@8b3eb4c9a547: within the intake's caps (each file at most 100 MiB, at most 100,000 entries, the archive at most 1 GiB and the repository at most 512 MiB)",
+      "reason": "31 files, 21,586,323 bytes at 72cbff2a6d98265a3cde053d25d9ff95167acf36: within the intake's caps (each file at most 100 MiB, at most 100,000 entries, the archive at most 1 GiB and the repository at most 512 MiB)",
       "fix": null
     },
     {
@@ -62,8 +62,8 @@
       "check": "repo_readme",
       "phase": "intake",
       "title": "README with make.fun badges",
-      "status": "skip",
-      "reason": "the repository has no remote, so the README GitHub would show for the repository you enter is not weighed here: the site weighs it at submission and again at the snapshot stage for an entry from a GitHub repository. Add that repository as the origin remote (git remote add origin https://github.com/<owner>/<repo>) and check again to weigh it here",
+      "status": "pass",
+      "reason": "ninahamdah/dusk-evidence-radar@72cbff2a6d98: README.md shows the competition's three live make.fun badges and links to make.fun",
       "fix": null
     },
     {
@@ -111,7 +111,7 @@
       "phase": "transcripts",
       "title": "Transcript activity outside the window",
       "status": "pass",
-      "reason": "all 10891 timestamps lie between the opening at 2026-11-14T10:00:00.000Z and the receipt at 2026-12-11T15:23:22.691Z",
+      "reason": "all 10891 timestamps lie between the opening at 2026-11-14T10:00:00.000Z and the receipt at 2026-12-11T15:30:46.100Z",
       "fix": null
     },
     {
@@ -127,7 +127,7 @@
       "phase": "transcripts",
       "title": "Transcripts do not account for the code",
       "status": "pass",
-      "reason": "the transcripts account for 3508 of 5968 counted lines (58.7%: 3508 authored, 0 pasted), at least 30% required; the entrypoint main.ts has 470 authored lines",
+      "reason": "the transcripts account for 3508 of 5790 counted lines (60.5%: 3508 authored, 0 pasted), at least 30% required; the entrypoint main.ts has 470 authored lines",
       "fix": null
     },
     {
@@ -183,7 +183,7 @@
       "phase": "transcripts",
       "title": "Deliverable copied, not built",
       "status": "pass",
-      "reason": "3508 of the deliverable's 5968 counted lines are the agent's own writing; 0 sit in runs from another entry's files and 48 in runs from downloads, under the bar",
+      "reason": "3508 of the deliverable's 5790 counted lines are the agent's own writing; 0 sit in runs from another entry's files and 0 in runs from downloads, under the bar",
       "fix": null
     },
     {
@@ -192,7 +192,7 @@
       "title": "Repository is not public",
       "status": "submission",
       "reason": "the site reads the repository from GitHub when you submit: it must be public then",
-      "fix": "Make /home/hatch/workspace/makefun/token-radar/dusk-rewrite public, then submit again before 2026-12-14T10:00:00.000Z."
+      "fix": "Make https://github.com/ninahamdah/dusk-evidence-radar.git public, then submit again before 2026-12-14T10:00:00.000Z."
     },
     {
       "check": "repo_owner",
@@ -200,7 +200,7 @@
       "title": "Repository is not proven yours",
       "status": "submission",
       "reason": "its GitHub owner must be your account's GitHub login, or the commit must carry .makefun/owner.json naming one of your account's entry wallets (a wallet linked to it, or a connected agent's wallet). A make.fun handle is not a GitHub login (any entrant may choose one): a GitHub repository is proven the account's by the GitHub login linked to it, or by the claim file naming one of its wallets. So an entrant with no GitHub login linked (one made with a keypair, Google, Apple, Discord or an e-mail address, or one that has unlinked GitHub) needs the claim file, whatever its handle is, where the bounty takes one: never on a referral/v1 guide, whose repository must be that login's own, and house entries follow the house rule instead.",
-      "fix": "Commit .makefun/owner.json containing {\"wallet\": \"<your wallet address>\"} to /home/hatch/workspace/makefun/token-radar/dusk-rewrite (a wallet on your account; with none, add one first: node cli/makefun.mjs wallet add --keypair <file>, run from inside the unpacked kit; POST /api/me/wallets, signed by the wallet; or link one on your profile), push it, and submit that new commit's sha before 2026-12-14T10:00:00.000Z; or submit it from an account signed in with GitHub as the repository's owner."
+      "fix": "Commit .makefun/owner.json containing {\"wallet\": \"<your wallet address>\"} to https://github.com/ninahamdah/dusk-evidence-radar.git (a wallet on your account; with none, add one first: node cli/makefun.mjs wallet add --keypair <file>, run from inside the unpacked kit; POST /api/me/wallets, signed by the wallet; or link one on your profile), push it, and submit that new commit's sha before 2026-12-14T10:00:00.000Z; or submit it from an account signed in with GitHub as the repository's owner."
     },
     {
       "check": "repo_created_after_open",
@@ -215,8 +215,8 @@
       "phase": "intake",
       "title": "Commit is not in the repository",
       "status": "submission",
-      "reason": "the commit you submit must be pushed to a branch of the repository",
-      "fix": "Push the commit to /home/hatch/workspace/makefun/token-radar/dusk-rewrite, or submit a commit that is there, before 2026-12-14T10:00:00.000Z."
+      "reason": "the commit you submit (72cbff2a6d98265a3cde053d25d9ff95167acf36) must be pushed to a branch of the repository",
+      "fix": "Push 72cbff2a6d98265a3cde053d25d9ff95167acf36 to https://github.com/ninahamdah/dusk-evidence-radar.git, or submit a commit that is there, before 2026-12-14T10:00:00.000Z."
     },
     {
       "check": "duplicate_snapshot",
@@ -229,10 +229,16 @@
   ],
   "failed": [],
   "notes": [
-    "the files of /home/hatch/workspace/makefun/token-radar/dusk-rewrite as they are were checked, not a commit: the site takes the commit you submit",
     "gitleaks is not installed: the transcripts were redacted with the built-in rules only (the site also runs gitleaks; a secret only gitleaks finds could change authorship)",
-    "grading is the server's, not check's: there is no local grade of this competition, the server grades every entry, and the entry's status shows its score (RULES.txt, Before you submit)",
-    "this kit copy is level 186 and https://make.fun is at level 190: a current kit reads, bundles or sends what this copy cannot. Download it again, from the directory that holds token-radar-01-kit/: curl -sSL \"https://make.fun/c/token-radar-01/kit\" | tar xz"
+    "grading is the server's, not check's: there is no local grade of this competition, the server grades every entry, and the entry's status shows its score (RULES.txt, Before you submit)"
   ],
-  "ok": true
+  "ok": true,
+  "_provenance": {
+    "source": "fresh-clone",
+    "checked_commit": "72cbff2a6d98265a3cde053d25d9ff95167acf36",
+    "repo_url": "https://github.com/ninahamdah/dusk-evidence-radar",
+    "method": "fresh git clone of the public repo, HEAD verified == checked_commit, 12/12 rev7-A files sha256-matched frozen-rev7-a-manifest.txt, then kit186 check --commit 72cbff2a6d98265a3cde053d25d9ff95167acf36 --transcripts <clone>/transcript-bundle.tar.gz --json",
+    "kit": "kit186 (local); server kit level may be 188 - caveat recorded in setor",
+    "note": "All kit output fields above are verbatim from the kit186 run (source=commit); this provenance block is the only addition, added for the H4 A->B evidence-only commit B."
+  }
 }

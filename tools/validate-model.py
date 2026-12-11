@@ -35,7 +35,35 @@ def ctx(train):
  for d in [cat_tvl,chain_tvl]:
   for k in d:d[k].sort()
  all_tvl.sort(); base=np.mean([live(p) for p in train])
- return dict(cats=cats,chains=chains,fam=fam,cohort=cohort,cat_tvl=cat_tvl,chain_tvl=chain_tvl,all_tvl=all_tvl,base=base,train=train)
+ # Revision6 DECAYRATE aggregates (mirror main.ts): recency-decayed
+ # category/chain live-rates, half-life 365/1095d, leave-self-out.
+ ref=max([date.fromisoformat(p['listed_at'][:10]) for p in train if p.get('listed_at')],default=AS)
+ def decay_w(p,h):
+  d=max(0,(ref-date.fromisoformat(p['listed_at'][:10])).days) if p.get('listed_at') else 365
+  return 0.5**(d/h)
+ dcat365=collections.defaultdict(lambda:[0.0,0.0]); dchain365=collections.defaultdict(lambda:[0.0,0.0]); dcat1095=collections.defaultdict(lambda:[0.0,0.0])
+ for p in train:
+  y=int(live(p)); c=p.get('category') or 'Uncategorized'
+  for m,h in [(dcat365,365),(dcat1095,1095)]:
+   w=decay_w(p,h); m[c][0]+=w*y; m[c][1]+=w
+  for ch in p.get('chains') or []:
+   w=decay_w(p,365); dchain365[ch][0]+=w*y; dchain365[ch][1]+=w
+ return dict(cats=cats,chains=chains,fam=fam,cohort=cohort,cat_tvl=cat_tvl,chain_tvl=chain_tvl,all_tvl=all_tvl,base=base,train=train,
+  dcat365=dcat365,dchain365=dchain365,dcat1095=dcat1095,decay_w=decay_w,
+  train_by_slug={p['slug']:p for p in train})
+def decay_feats(p,c):
+ cat=p.get('category') or 'Uncategorized'; selfp=c['train_by_slug'].get(p['slug'])
+ def rate(m,k,h):
+  pos,tot=m.get(k,[0.0,0.0])
+  if selfp is not None:
+   w=c['decay_w'](selfp,h); pos-=w*int(live(selfp)); tot-=w
+  return (pos+8*c['base'])/(tot+8)
+ chs=p.get('chains') or []
+ crates=[rate(c['dchain365'],ch,365) for ch in chs]
+ return [rate(c['dcat365'],cat,365),
+  rate(c['dchain365'],chs[0],365) if chs else c['base'],
+  float(np.mean(crates)) if crates else c['base'],
+  rate(c['dcat1095'],cat,1095)]
 def pct(sortedv,x):
  import bisect; return bisect.bisect_left(sortedv,x)/max(1,len(sortedv))
 def rate(d,k,base,shrink=8):
@@ -86,12 +114,12 @@ def ensemble_feats(p,c,maps,kind):
   for t in toks:
    a,n=tok.get(t,[0,0]);trates.append((a+16*c['base'])/(n+16))
   return base+[max(trates) if trates else c['base'],float(np.mean(trates)) if trates else c['base'],len(toks),
-   max(rates) if rates else c['base'],float(np.mean(rates)) if rates else c['base'],len(p.get('chains') or [])]
+   max(rates) if rates else c['base'],float(np.mean(rates)) if rates else c['base'],len(p.get('chains') or [])]+decay_feats(p,c)
  if kind=='catchain':
   cat=p.get('category') or 'Uncategorized'; rates=[]
   for ch in p.get('chains') or []:
    a,n=cc.get((cat,ch),[0,0]); rates.append((a+16*c['base'])/(n+16))
-  return base+[max(rates) if rates else c['base'],float(np.mean(rates)) if rates else c['base'],len(p.get('chains') or [])]
+  return base+[max(rates) if rates else c['base'],float(np.mean(rates)) if rates else c['base'],len(p.get('chains') or [])]+decay_feats(p,c)
  if kind=='cohort':
   out=[]
   for d,k in [(coh,(p.get('listed_at') or '')[:7]),(yr,(p.get('listed_at') or '')[:4])]:
@@ -101,7 +129,7 @@ def ensemble_feats(p,c,maps,kind):
  rates=[]
  for t in toks:
   a,n=tok.get(t,[0,0]);rates.append((a+16*c['base'])/(n+16))
- return base+[max(rates) if rates else c['base'],float(np.mean(rates)) if rates else c['base'],len(toks)]
+ return base+[max(rates) if rates else c['base'],float(np.mean(rates)) if rates else c['base'],len(toks)]+decay_feats(p,c)
 def fit_ensemble_one(train,test,kind,lam=4.5):
  c=ctx(train);maps=rate_maps(train)
  X=np.array([ensemble_feats(p,c,maps,kind) for p in train],float);Xt=np.array([ensemble_feats(p,c,maps,kind) for p in test],float)
@@ -263,7 +291,7 @@ def placebo():
 
 if __name__=='__main__':
     result={
-      'spec':'Logit-averaged four-model ensemble (revision4): models token and catchain share interact base = view1 14-feature pruned logit + view2 scaled relational logit + 7 era interactions (logTVL x age, category-rate x age, growth x logTVL, category-rate x logTVL, age^2 x logTVL, cohort-rank x age, family-rate x age); token adds train-only name-token live-rates shrunk with prior weight 16 (max/mean/count); catchain adds train-only category-by-chain live-rates shrunk with prior weight 16 (max/mean) + chain count; view1 is the 14-feature pruned logit alone; both is interact base + token tail 3 + catchain tail 3. The listing-cohort model was dropped earlier: its time-indexed cohort rates hurt walk-forward generalisation. Standardised, clip 5, L2 lambda=4.5, gradient descent 400 iterations lr 0.5, models combined by equal-weight logit average (geometric odds), not probability average, then intercept-recalibrated by a train-only inner-OOF logit shift (5-fold stratified, shift grid [-2,0.5] minimising inner log-loss). No mcap/symbol/gecko features. Selection disclosure: chosen after H9 duel failures from about 180+ variants across grind rounds (about 96 earlier plus about 50 odds and 34 value variants in the revision2-model round, including a rejected clone-similarity variant whose training self-match inflated WF) evaluated on the same locked splits; no untouched holdout, gains are selection-biased. Honest costs vs the previous two-model ensemble: WF AUC still below 0.80 (0.7952 vs ~0.80 class) and WF Brier worsens 0.1959 -> 0.2013; value random-5-fold median worsens 3.7284 -> 3.8236.',
+      'spec':'Logit-averaged four-model ensemble (revision6 DECAYRATE): models token and catchain share interact base = view1 14-feature pruned logit + view2 scaled relational logit + 7 era interactions (logTVL x age, category-rate x age, growth x logTVL, category-rate x logTVL, age^2 x logTVL, cohort-rank x age, family-rate x age); token adds train-only name-token live-rates shrunk with prior weight 16 (max/mean/count); catchain adds train-only category-by-chain live-rates shrunk with prior weight 16 (max/mean) + chain count; view1 is the 14-feature pruned logit alone; both is interact base + token tail 3 + catchain tail 3; token/catchain/both also add 4 recency-decayed category/chain live-rates (half-life 365/1095d, train-only, leave-self-out, prior weight 8). The listing-cohort model was dropped earlier: its time-indexed cohort rates hurt walk-forward generalisation. Standardised, clip 5, L2 lambda=4.5, gradient descent 400 iterations lr 0.5, models combined by equal-weight logit average (geometric odds), not probability average, then intercept-recalibrated by a train-only inner-OOF logit shift (5-fold stratified, shift grid [-2,0.5] minimising inner log-loss). No mcap/symbol/gecko features. Selection disclosure: chosen after H9 duel failures from about 180+ variants across grind rounds (about 96 earlier plus about 50 odds and 34 value variants in the revision2-model round, including a rejected clone-similarity variant whose training self-match inflated WF) evaluated on the same locked splits; no untouched holdout, gains are selection-biased. Revision6: 6 pre-declared candidates on official + fresh hash10 + fresh temporal partitions; DECAYRATE was the only one rising on all four protocols (blind 0.8603->0.8663, WF 0.7952->0.7973, fresh hash 0.8621->0.8703, fresh temporal 0.6800->0.7004, Brier improved everywhere) and is integrated; WF still below ~0.80; median-logit touching WF 0.8000 was rejected (board floor 128, blind/fresh down). Fresh partitions reuse rows, not external data.',
       'gate_universe':'rank614 = 198 rankable pre-token + 416 live-token; 144 never-ranked excluded from odds fit/evaluation, still in 758 ledger',
       'transparency_universe':'all758 = every snapshot protocol',
       'blind_protocol':'locked evidence/blind-splits.json.gz file sha256 495b35f42083e386014d33a4330cc3a78dbed6e861fe1d30452b826feb2a04dc; decompressed blind-splits.json sha256 239e8efe44042fd6ffa59a32aa68d010060f8dad48e6dbfeda8f4772f7b35a4e, filtered to each universe',

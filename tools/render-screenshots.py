@@ -43,6 +43,7 @@ ROSE = (176, 58, 52)
 ROSE_BG = (248, 227, 222)
 GREEN = (28, 110, 62)
 GREEN_BG = (222, 242, 226)
+VIOLET = (106, 79, 196)
 
 _FONT_DIRS = ["/usr/share/fonts/truetype/liberation", "/usr/share/fonts/truetype/dejavu"]
 _FACES = {
@@ -480,7 +481,7 @@ def farm_reading_row(d, y, height=106):
     sens = (f'Shortlist = best net/hour of '
             f'{COUNTS["Farm now"] + COUNTS["Marginal"]} actionable. Fragile: '
             f'farmer base 10% of TVL, drop-share 2.5%, or eligibility 25% '
-            f'each collapse counts to 6/7/185.')
+            f'halved drop-share/eligibility collapse counts to 6/8/184.')
     d.text((M + 16, ry + 2), sens, font=fit(d, sens, farm_w - 32, 12),
            fill=ORANGE)
     # Board reading: how to read a row across, gross to verdict.
@@ -572,7 +573,7 @@ def campaign_evidence_row(d, y, height=150):
         ("v1.7 cohort model dropped", "0.8550 / 0.7869", False),
         ("v1.8 shrink 16, logit average", "0.8551 / 0.7895", False),
         ("v1.9 + recalibration", "0.8548 / 0.7909", False),
-        ("revision4 four-model \u2014 FINAL", "0.8603 / 0.7952", True),
+        ("revision6 DECAYRATE \u2014 FINAL", "0.8663 / 0.7973", True),
         ("lambda 2 \u2014 rejected, floor pile-up", "0.8576 / 0.8027", False),
     ]
     ry = y + 32
@@ -594,7 +595,7 @@ def evidence_hero(d, y, height=248):
 
     Value is shown as the top-10 walk-forward miss BAND x2.08-x2.81 with
     pooled/F1/F3/5-fold markers on one scale -- pooled 2.47x is never the
-    lone proof. Odds WF AUC 0.7952 sits against the ~0.80 class line, with
+    lone proof. Odds WF AUC 0.7973 sits against the ~0.80 class line, with
     blind, WF Brier and all758 transparency beside it. Numbers are the
     measured validation figures; none are re-estimated here.
     """
@@ -632,7 +633,7 @@ def evidence_hero(d, y, height=248):
     d.text((vx(3.8), sy + 26), "3.8\u00d7", font=font(14, True), fill=MUTED, anchor="ma")
     d.line([vx(2.40), sy - 6, vx(2.40), sy + 24], fill=ORANGE, width=3)
     d.text((x0 + 24, y + height - 38),
-           "Stress: gross \u00f72.47 leaves 4 Farm now \u00b7 \u00f73.44 leaves 2.",
+           "Stress: gross \u00f72.47 leaves 3 Farm now \u00b7 \u00f73.44 leaves 2.",
            font=font(16, True), fill=ORANGE)
     # --- ODDS (right) ---
     x0, x1 = M + half + 10, RIGHT
@@ -668,6 +669,64 @@ def evidence_hero(d, y, height=248):
            font=font(16, True), fill=INK)
 
 
+def aura_band(d, y, height=88):
+    """Literal Aura comparison band on the cover (Yuko seq 10009).
+
+    Two drawn scales, not text claims: the top-10 WF value-miss band
+    x2.08-x2.81 shaded on a 1-3.8x scale with pooled/F3, F1 and 5-fold
+    markers, and odds WF AUC against the ~0.80 class line with the blind
+    marker. Farm selectivity tiers ride on the same strip so the cover
+    shows how selective the verdicts are, thresholds unchanged.
+    """
+    card(d, [M, y, RIGHT, y + height], fill=PAPER, outline=VIOLET, radius=14)
+    d.rectangle([M, y + 12, M + 6, y + height - 12], fill=VIOLET)
+    label(d, M + 20, y + 8, "AURA BAND \u2014 HELD-OUT COMPARISON, DRAWN TO SCALE",
+          VIOLET, size=15)
+    d.text((RIGHT - 18, y + 8),
+           "15 Farm now (10 strong) \u00b7 stress \u00f72.47 \u2192 3 \u00b7 "
+           "0/40 watchlist \u2265 $25/h",
+           font=font(15, True), fill=TEAL, anchor="ra")
+    # Value scale (left half): band shaded, markers labelled.
+    sx0, sx1, sy = M + 150, M + 640, y + 48
+    d.text((M + 20, sy - 4), "VALUE MISS", font=font(13, True), fill=MUTED)
+    d.text((M + 20, sy + 12), "1\u00d7\u20133.8\u00d7", font=font(13, True), fill=MUTED)
+    def vx(v): return sx0 + (sx1 - sx0) * (v - 1.0) / 2.8
+    d.rounded_rectangle([sx0, sy, sx1, sy + 16], radius=8, fill=LINE)
+    d.rounded_rectangle([vx(2.08), sy, vx(2.81), sy + 16], radius=8, fill=TEAL)
+    for v, text, fg, dy in [(2.47, "pooled/F3 2.47\u00d7", INK, -24),
+                            (3.44, "5-fold 3.44\u00d7", ROSE, -24)]:
+        mx = vx(v)
+        d.line([mx, sy - 6, mx, sy + 22], fill=fg, width=4)
+        d.text((mx, sy + dy), text, font=font(13, True), fill=fg, anchor="ma")
+    d.line([vx(2.40), sy - 4, vx(2.40), sy + 20], fill=ORANGE, width=3)
+    d.text((vx(2.40), sy + 24), "F1 2.40\u00d7", font=font(13, True),
+           fill=ORANGE, anchor="ma")
+    d.text((sx1 + 14, sy - 4), "\u00d72.08\u2013\u00d72.81",
+           font=font(20, True), fill=INK)
+    # Odds scale (right half): fill to WF, class tick, blind marker.
+    ox0, ox1 = M + 880, RIGHT - 130
+    d.text((M + 770, sy - 4), "ODDS AUC", font=font(13, True), fill=MUTED)
+    d.text((M + 770, sy + 12), "0.50\u20130.90", font=font(13, True), fill=MUTED)
+    def ox(v): return ox0 + (ox1 - ox0) * (v - 0.50) / 0.40
+    d.rounded_rectangle([ox0, sy, ox1, sy + 16], radius=8, fill=LINE)
+    d.rounded_rectangle([ox0, sy, ox(VAL["walk_forward_auc"]), sy + 16],
+                        radius=8, fill=TEAL)
+    d.line([ox(0.80), sy - 6, ox(0.80), sy + 22], fill=ROSE, width=4)
+    d.text((ox(0.80), sy + 24), "class ~0.80", font=font(13, True),
+           fill=ROSE, anchor="ma")
+    d.line([ox(VAL["walk_forward_auc"]), sy - 6,
+            ox(VAL["walk_forward_auc"]), sy + 22], fill=TEAL, width=4)
+    d.text((ox(VAL["walk_forward_auc"]) - 6, sy - 24),
+           f'WF {VAL["walk_forward_auc"]:.4f}', font=font(13, True),
+           fill=TEAL, anchor="ra")
+    bx = ox(VAL["blind_auc"])
+    d.ellipse([bx - 6, sy + 2, bx + 6, sy + 14], fill=ORANGE, outline=PAPER, width=2)
+    d.text((bx, sy - 24), f'blind {VAL["blind_auc"]:.4f}',
+           font=font(13, True), fill=ORANGE, anchor="ma")
+    d.text((ox1 + 14, sy - 4), f'{VAL["walk_forward_auc"]:.4f}',
+           font=font(20, True), fill=INK)
+
+
 def summary_strip(d, y, height=64):
     """One concise strip: accounting, verdict counts, integrity."""
     card(d, [M, y, RIGHT, y + height], fill=PAPER2)
@@ -676,12 +735,12 @@ def summary_strip(d, y, height=64):
              f'{ACCT["live_set_aside"]} live set aside \u00b7 '
              f'{ACCT["pre_token_not_ranked"]} never ranked')
     d.text((M + 18, y + 10), line1, font=font(18, True), fill=INK)
-    counts = (f'Farm now {COUNTS["Farm now"]} (8 strong) \u00b7 Marginal '
+    counts = (f'Farm now {COUNTS["Farm now"]} (10 strong) \u00b7 Marginal '
               f'{COUNTS["Marginal"]} \u00b7 Skip {COUNTS["Skip"]}')
     d.text((RIGHT - 18, y + 6), counts, font=font(24, True), fill=TEAL,
            anchor="ra")
     line2 = ("$10k / 12-week plan \u00b7 Farm now \u2265 $25/h \u00b7 Marginal \u2265 $0/h \u00b7 "
-             "best net/h #18 MetalX Swap $272/h \u00b7 0/40 watchlist clears $25/h \u00b7 "
+             "best net/h #20 MetalX Swap $250/h \u00b7 0/40 watchlist clears $25/h \u00b7 "
              f'placebo {VAL["placebo_auc"]:.4f} rejected')
     d.text((M + 18, y + 40), line2, font=fit(d, line2, RIGHT - M - 36, 16, True),
            fill=MUTED)
@@ -697,12 +756,13 @@ def frame_board():
     img, d = canvas(1440)
     header(d)                                   # dark header
     evidence_hero(d, 100, height=248)           # big value + odds proof
-    summary_strip(d, 356, height=64)            # accounting + counts
-    tabs_row(d, 428)                            # tabs
-    toolbar(d, 474)                             # toolbar
-    pager(d, 526, f'Showing 1\u201320 of {ACCT["ranked"]} protocols \u00b7 sorted by expected value (EV)',
+    aura_band(d, 356, height=88)                # literal Aura comparison band
+    summary_strip(d, 452, height=64)            # accounting + counts
+    tabs_row(d, 524)                            # tabs
+    toolbar(d, 566)                             # toolbar
+    pager(d, 618, f'Showing 1\u201320 of {ACCT["ranked"]} protocols \u00b7 sorted by expected value (EV)',
           1, 10)
-    table_end = table(d, ROWS[:20], 558, row_h=37)  # board, 20 per page
+    table_end = table(d, ROWS[:20], 650, row_h=32)  # board, 20 per page
     pager(d, table_end + 6,
           f'Showing 1\u201320 of {ACCT["ranked"]} protocols \u00b7 20 per page', 1, 10)
     para(d, M, table_end + 42,

@@ -86,10 +86,10 @@ check("live priced comps present with ratios",
   data.comps.length > 100 && data.comps.every((c) => c.ratio > 0), `${data.comps.length} comps`);
 check("validation numbers are ours (rank614 gate + all758 transparency)",
   board.meta.validation.gate_universe === "rank614" &&
-  board.meta.validation.blind_auc === 0.8603 && board.meta.validation.walk_forward_auc === 0.7952 &&
-  board.meta.validation.walk_forward_brier === 0.2013 && board.meta.validation.wf_value_miss === 2.4688 &&
-  board.meta.validation.all758_blind_auc === 0.7956 && board.meta.validation.all758_walk_forward_auc === 0.7605 &&
-  board.meta.validation.placebo_auc === 0.5217);
+  board.meta.validation.blind_auc === 0.8663 && board.meta.validation.walk_forward_auc === 0.7973 &&
+  board.meta.validation.walk_forward_brier === 0.1989 && board.meta.validation.wf_value_miss === 2.4688 &&
+  board.meta.validation.all758_blind_auc === 0.7968 && board.meta.validation.all758_walk_forward_auc === 0.7550 &&
+  board.meta.validation.placebo_auc === 0.4752);
 check("farm plan 8-10 costed steps", rows.every((r) => r.farm_steps.length >= 8 && r.farm_steps.length <= 10));
 check("bootstrap rank ranges present", rows.every((r) => r.rank_p10 >= 1 && r.rank_p90 >= r.rank_p10 && r.rank_p90 <= 198 && r.bootstrap_replicates === 200));
 check("integrity + slug representation notes in meta",
@@ -102,6 +102,10 @@ const dashBytes = dashFiles.reduce((n, f) => n + statSync(join(ROOT, "dashboard"
 check("dashboard source under 60KB", dashBytes < 60000, `${dashBytes} bytes`);
 const dashText = dashFiles.map((f) => readFileSync(join(ROOT, "dashboard", f), "utf8")).join("\n");
 check("no http/https in dashboard attrs/css/imports", !/https?:\/\//.test(dashText));
+check("aura band literal on cover (markup + css + drawn scales)",
+  dashText.includes('class="aura-band"') && dashText.includes("AURA BAND") &&
+  dashText.includes(".aura-band{") && dashText.includes("aura-band-fill") &&
+  dashText.includes("pooled/F3 2.47") && dashText.includes("class ~0.80"));
 const shots = readdirSync(join(ROOT, "screenshots")).filter((f) => f.endsWith(".png")).sort();
 check("3 screenshots, each <=512KiB", shots.length === 3 &&
   shots.every((f) => statSync(join(ROOT, "screenshots", f)).size <= 512 * 1024),

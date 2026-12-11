@@ -103,9 +103,11 @@ check("dashboard source under 60KB", dashBytes < 60000, `${dashBytes} bytes`);
 const dashText = dashFiles.map((f) => readFileSync(join(ROOT, "dashboard", f), "utf8")).join("\n");
 check("no http/https in dashboard attrs/css/imports", !/https?:\/\//.test(dashText));
 check("aura band literal on cover (markup + css + drawn scales)",
-  dashText.includes('class="aura-band"') && dashText.includes("AURA BAND") &&
-  dashText.includes(".aura-band{") && dashText.includes("aura-band-fill") &&
-  dashText.includes("pooled/F3 2.47") && dashText.includes("class ~0.80"));
+  dashText.includes('id="auraBar"') && dashText.includes("AURA BAND") &&
+  dashText.includes(".aura-bar{") && dashText.includes("aura-band-fill") &&
+  dashText.includes("pooled/F3") && dashText.includes("class ~0.80") &&
+  (dashText.match(/INSIDE/g) || []).length >= 3 &&
+  dashText.includes("HELD-OUT, PER FOLD") && dashText.includes("FARM NOW 15"));
 const shots = readdirSync(join(ROOT, "screenshots")).filter((f) => f.endsWith(".png")).sort();
 check("3 screenshots, each <=512KiB", shots.length === 3 &&
   shots.every((f) => statSync(join(ROOT, "screenshots", f)).size <= 512 * 1024),

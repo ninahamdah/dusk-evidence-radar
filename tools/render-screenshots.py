@@ -110,6 +110,13 @@ def card(d, box, fill=PAPER, outline=LINE, radius=12):
     d.rounded_rectangle(box, radius=radius, fill=fill, outline=outline, width=1)
 
 
+def pill(d, x, y, text, fg, bg):
+    w = int(d.textlength(text, font=font(14, True))) + 20
+    d.rounded_rectangle([x, y, x + w, y + 26], radius=13, fill=bg, outline=fg, width=1)
+    d.text((x + w / 2, y + 5), text, font=font(14, True), fill=fg, anchor="ma")
+    return w
+
+
 def wrap(d, text, fnt, width):
     lines, cur = [], ""
     for word in text.split():
@@ -147,7 +154,9 @@ def header(d):
     d.line([M + 8, 56, M + 42, 56], fill=(62, 198, 167), width=3)
     d.text((M + 66, 10), "Dusk Evidence Radar", font=font(36, serif=True), fill=CREAM)
     d.text((M + 68, 54),
-           "Pre-token protocols ranked by EV (gross implied × launch odds), farm maths shown.",
+           f'#1 {ROWS[0]["name"]} — EV ${ROWS[0]["ev_value_usd"] / 1e6:.2f}M = gross '
+           f'{money(ROWS[0]["gross_implied_value_usd"])} × odds '
+           f'{ROWS[0]["odds"] * 100:.1f}% · farm Marginal ${farm(ROWS[0])[0]:.0f}/h',
            font=font(15), fill=CREAM_DIM)
     d.text((RIGHT, 20), f'SNAPSHOT  {META["as_of"]}', font=font(15, True),
            fill=CREAM, anchor="ra")
@@ -590,141 +599,116 @@ def campaign_evidence_row(d, y, height=150):
                     var_w - 32, 13), fill=MUTED)
 
 
-def evidence_hero(d, y, height=248):
-    """Big value+odds comparison, readable at thumbnail size (Aura form).
+def evidence_panel(d, y, height=344):
+    """ONE merged evidence panel: hero + Aura band, no duplicated scale.
 
-    Value is shown as the top-10 walk-forward miss BAND x2.08-x2.81 with
-    pooled/F1/F3/5-fold markers on one scale -- pooled 2.47x is never the
-    lone proof. Odds WF AUC 0.7973 sits against the ~0.80 class line, with
-    blind, WF Brier and all758 transparency beside it. Numbers are the
-    measured validation figures; none are re-estimated here.
+    Rework per Yuko seq 10387 / Lucy seq 10379: our own numbers are the
+    headlines (value pooled/F3 2.47x, odds WF 0.7973), each drawn once
+    against its top-10 band with an INSIDE/OUTSIDE verdict; Brier is the
+    third literal comparison. Below: held-out per-fold table and the
+    Farm-now box, so the cover carries the proof in one panel.
     """
-    half = (RIGHT - M - 10) // 2
-    # --- VALUE (left) ---
-    x0, x1 = M, M + half
-    card(d, [x0, y, x1, y + height], fill=PAPER, outline=TEAL, radius=14)
-    d.rectangle([x0, y + 14, x0 + 6, y + height - 14], fill=TEAL)
-    label(d, x0 + 24, y + 16, "VALUE \u2014 TOP-10 WF MISS BAND \u00b7 LOWER IS BETTER",
-          TEAL, size=16)
-    d.text((x0 + 24, y + 38), "\u00d72.08\u2013\u00d72.81", font=font(64, True), fill=INK)
-    d.text((x0 + 24, y + 116),
-           "F1 2.40\u00d7 \u2014 pooled is not proof alone",
-           font=font(17, True), fill=MUTED)
-    # Scale 1.0-3.8: shaded band, fold markers staggered above/below.
-    sx0, sx1, sy = x0 + 24, x1 - 24, y + 170
+    card(d, [M, y, RIGHT, y + height], fill=PAPER, outline=VIOLET, radius=14)
+    d.rectangle([M, y + 14, M + 6, y + height - 14], fill=VIOLET)
+    label(d, M + 20, y + 12,
+          "AURA BAND \u2014 OUR HELD-OUT NUMBERS vs TOP-10 BAND", VIOLET, size=16)
+    d.text((RIGHT - 20, y + 14), "one scale each \u00b7 drawn to scale",
+           font=font(14, True), fill=MUTED, anchor="ra")
+    d.line([M + 20, y + 40, RIGHT - 20, y + 40], fill=LINE)
+    half = 660
+    # --- VALUE (left): our 2.47x is the headline, band is the marker ---
+    x0, x1 = M + 20, M + 20 + half
+    label(d, x0, y + 50, "VALUE MISS \u2014 OURS \u00b7 LOWER IS BETTER", TEAL, size=15)
+    d.text((x0, y + 70), "2.47\u00d7", font=font(60, True), fill=INK)
+    pill(d, x0 + 185, y + 88, "INSIDE", TEAL, TEAL_BG)
+    d.text((x0, y + 140),
+           "pooled/F3 WF miss (n=51) \u00b7 F1 2.40\u00d7 \u00b7 top-10 \u00d72.08\u2013\u00d72.81 \u00b7 not proof alone",
+           font=font(15, True), fill=MUTED)
+    sx0, sx1, sy = x0, x1 - 8, y + 186
     def vx(v): return sx0 + (sx1 - sx0) * (v - 1.0) / 2.8
     d.rounded_rectangle([sx0, sy, sx1, sy + 18], radius=9, fill=LINE)
     d.rounded_rectangle([vx(2.08), sy, vx(2.81), sy + 18], radius=9, fill=TEAL)
-    # F1 (2.40) and pooled/F3 (2.47) are close, so F1 keeps an unlabelled
-    # tick and pooled/F3 labels above the scale; 5-fold labels above.
-    # The hero-sub line no longer repeats "pooled/F3 2.47x": the token
-    # appeared in both the sub-line and the marker label directly below
-    # it, reading as a doubled label (Yuko lock seq 10086/10088). The
-    # pooled value is carried by the marker label + stress note instead.
-    # Marker labels sit 28px above the scale.
-    for v, text, fg, anchor, dx, dy in [
-            (2.47, "pooled/F3 2.47\u00d7", INK, "ma", 0, -28),
-            (3.44, "5-fold 3.44\u00d7", ROSE, "ma", 0, -28)]:
-        mx = vx(v)
-        d.line([mx, sy - 8, mx, sy + 26], fill=fg, width=4)
-        d.text((mx + dx, sy + dy), text, font=font(16, True), fill=fg,
-               anchor=anchor)
-    d.text((vx(1.0), sy + 26), "1\u00d7", font=font(14, True), fill=MUTED, anchor="ma")
-    d.text((vx(3.8), sy + 26), "3.8\u00d7", font=font(14, True), fill=MUTED, anchor="ma")
-    d.line([vx(2.40), sy - 6, vx(2.40), sy + 24], fill=ORANGE, width=3)
-    d.text((x0 + 24, y + height - 38),
-           "Stress: gross \u00f72.47 leaves 3 Farm now \u00b7 \u00f73.44 leaves 2.",
-           font=font(16, True), fill=ORANGE)
-    # --- ODDS (right) ---
-    x0, x1 = M + half + 10, RIGHT
-    card(d, [x0, y, x1, y + height], fill=PAPER, outline=ORANGE, radius=14)
-    d.rectangle([x0, y + 14, x0 + 6, y + height - 14], fill=ORANGE)
-    label(d, x0 + 24, y + 16, "ODDS \u2014 WF AUC vs ~0.80 CLASS \u00b7 HIGHER IS BETTER",
-          ORANGE, size=16)
-    d.text((x0 + 24, y + 38), f'{VAL["walk_forward_auc"]:.4f}',
-           font=font(64, True), fill=INK)
-    d.text((x0 + 24, y + 116),
-           "Rank614, just under the class line \u00b7 fresh holdout checked",
-           font=font(17, True), fill=MUTED)
-    # Scale 0.50-0.90: fill to WF, class tick, blind marker.
-    sx0, sx1, sy = x0 + 24, x1 - 24, y + 170
+    d.text(((vx(2.08) + vx(2.81)) / 2 - 20, sy + 2), "top-10 band",
+           font=font(13, True), fill=PAPER, anchor="ma")
+    d.line([vx(2.47), sy - 8, vx(2.47), sy + 26], fill=INK, width=5)
+    d.text((vx(2.47) + 34, sy - 30), "ours 2.47\u00d7", font=font(15, True),
+           fill=INK, anchor="ma")
+    d.line([vx(2.40), sy - 5, vx(2.40), sy + 23], fill=ORANGE, width=3)
+    d.text((vx(2.40) - 8, sy + 26), "F1 2.40\u00d7", font=font(14, True),
+           fill=ORANGE, anchor="ra")
+    d.line([vx(3.44), sy - 8, vx(3.44), sy + 26], fill=ROSE, width=4)
+    d.text((vx(3.44), sy - 30), "5-fold 3.44\u00d7", font=font(15, True),
+           fill=ROSE, anchor="ma")
+    d.text((sx0, sy + 26), "1\u00d7", font=font(14, True), fill=MUTED)
+    d.text((sx1, sy + 26), "3.8\u00d7", font=font(14, True), fill=MUTED, anchor="ra")
+    # --- ODDS (right): our WF 0.7973 headline vs top band ~0.78-0.84 ---
+    x0, x1 = M + 700, RIGHT - 20
+    label(d, x0, y + 50, "ODDS AUC \u2014 OURS \u00b7 HIGHER IS BETTER", ORANGE, size=15)
+    d.text((x0, y + 70), f'{VAL["walk_forward_auc"]:.4f}',
+           font=font(60, True), fill=INK)
+    pill(d, x0 + 255, y + 88, "INSIDE", TEAL, TEAL_BG)
+    d.text((x0, y + 140),
+           f'walk-forward \u00b7 blind {VAL["blind_auc"]:.4f} \u00b7 just under class ~0.80',
+           font=font(15, True), fill=MUTED)
+    sx0, sx1, sy = x0, x1, y + 186
     def ox(v): return sx0 + (sx1 - sx0) * (v - 0.50) / 0.40
     d.rounded_rectangle([sx0, sy, sx1, sy + 18], radius=9, fill=LINE)
+    d.rounded_rectangle([ox(0.78), sy, ox(0.84), sy + 18], radius=9, fill=TEAL)
     d.rounded_rectangle([sx0, sy, ox(VAL["walk_forward_auc"]), sy + 18],
-                        radius=9, fill=TEAL)
-    d.line([ox(0.80), sy - 10, ox(0.80), sy + 28], fill=ROSE, width=4)
-    d.text((ox(0.80) + 8, sy + 26), "class ~0.80", font=font(15, True),
+                        radius=9, fill=(120, 180, 165))
+    d.text((ox(0.78) - 10, sy - 30), "top ~0.78\u20130.84",
+           font=font(14, True), fill=TEAL, anchor="ra")
+    d.line([ox(VAL["walk_forward_auc"]), sy - 8,
+            ox(VAL["walk_forward_auc"]), sy + 26], fill=INK, width=5)
+    d.text((ox(VAL["walk_forward_auc"]) - 10, sy + 26),
+           f'ours WF {VAL["walk_forward_auc"]:.4f}', font=font(14, True),
+           fill=INK, anchor="ra")
+    d.line([ox(0.80), sy - 5, ox(0.80), sy + 23], fill=ROSE, width=3)
+    d.text((ox(0.80) + 10, sy + 26), "class ~0.80", font=font(14, True),
            fill=ROSE)
     bx = ox(VAL["blind_auc"])
     d.ellipse([bx - 7, sy + 2, bx + 7, sy + 16], fill=ORANGE, outline=PAPER, width=2)
-    # Same 28px offset as the VALUE markers: at 36px the label top
-    # touched the hero-sub line above the scale.
-    d.text((bx, sy - 28), f'blind {VAL["blind_auc"]:.4f}', font=font(16, True),
+    d.text((bx, sy - 30), f'blind {VAL["blind_auc"]:.4f}', font=font(15, True),
            fill=ORANGE, anchor="ma")
     d.text((sx0, sy + 26), "0.50", font=font(14, True), fill=MUTED)
     d.text((sx1, sy + 26), "0.90", font=font(14, True), fill=MUTED, anchor="ra")
-    d.text((x0 + 24, y + height - 38),
-           f'WF Brier {VAL["walk_forward_brier"]:.4f} \u00b7 all758 transparency '
-           f'{VAL["all758_blind_auc"]:.4f} / {VAL["all758_walk_forward_auc"]:.4f}',
-           font=font(16, True), fill=INK)
-
-
-def aura_band(d, y, height=88):
-    """Literal Aura comparison band on the cover (Yuko seq 10009).
-
-    Two drawn scales, not text claims: the top-10 WF value-miss band
-    x2.08-x2.81 shaded on a 1-3.8x scale with pooled/F3, F1 and 5-fold
-    markers, and odds WF AUC against the ~0.80 class line with the blind
-    marker. Farm selectivity tiers ride on the same strip so the cover
-    shows how selective the verdicts are, thresholds unchanged.
-    """
-    card(d, [M, y, RIGHT, y + height], fill=PAPER, outline=VIOLET, radius=14)
-    d.rectangle([M, y + 12, M + 6, y + height - 12], fill=VIOLET)
-    label(d, M + 20, y + 8, "AURA BAND \u2014 HELD-OUT COMPARISON, DRAWN TO SCALE",
-          VIOLET, size=15)
-    d.text((RIGHT - 18, y + 8),
-           "15 Farm now (10 strong) \u00b7 stress \u00f72.47 \u2192 3 \u00b7 "
-           "0/40 watchlist \u2265 $25/h",
-           font=font(15, True), fill=TEAL, anchor="ra")
-    # Value scale (left half): band shaded, markers labelled.
-    sx0, sx1, sy = M + 150, M + 640, y + 48
-    d.text((M + 20, sy - 4), "VALUE MISS", font=font(13, True), fill=MUTED)
-    d.text((M + 20, sy + 12), "1\u00d7\u20133.8\u00d7", font=font(13, True), fill=MUTED)
-    def vx(v): return sx0 + (sx1 - sx0) * (v - 1.0) / 2.8
-    d.rounded_rectangle([sx0, sy, sx1, sy + 16], radius=8, fill=LINE)
-    d.rounded_rectangle([vx(2.08), sy, vx(2.81), sy + 16], radius=8, fill=TEAL)
-    for v, text, fg, dy in [(2.47, "pooled/F3 2.47\u00d7", INK, -24),
-                            (3.44, "5-fold 3.44\u00d7", ROSE, -24)]:
-        mx = vx(v)
-        d.line([mx, sy - 6, mx, sy + 22], fill=fg, width=4)
-        d.text((mx, sy + dy), text, font=font(13, True), fill=fg, anchor="ma")
-    d.line([vx(2.40), sy - 4, vx(2.40), sy + 20], fill=ORANGE, width=3)
-    d.text((vx(2.40), sy + 24), "F1 2.40\u00d7", font=font(13, True),
-           fill=ORANGE, anchor="ma")
-    d.text((sx1 + 14, sy - 4), "\u00d72.08\u2013\u00d72.81",
-           font=font(20, True), fill=INK)
-    # Odds scale (right half): fill to WF, class tick, blind marker.
-    ox0, ox1 = M + 880, RIGHT - 130
-    d.text((M + 770, sy - 4), "ODDS AUC", font=font(13, True), fill=MUTED)
-    d.text((M + 770, sy + 12), "0.50\u20130.90", font=font(13, True), fill=MUTED)
-    def ox(v): return ox0 + (ox1 - ox0) * (v - 0.50) / 0.40
-    d.rounded_rectangle([ox0, sy, ox1, sy + 16], radius=8, fill=LINE)
-    d.rounded_rectangle([ox0, sy, ox(VAL["walk_forward_auc"]), sy + 16],
-                        radius=8, fill=TEAL)
-    d.line([ox(0.80), sy - 6, ox(0.80), sy + 22], fill=ROSE, width=4)
-    d.text((ox(0.80), sy + 24), "class ~0.80", font=font(13, True),
-           fill=ROSE, anchor="ma")
-    d.line([ox(VAL["walk_forward_auc"]), sy - 6,
-            ox(VAL["walk_forward_auc"]), sy + 22], fill=TEAL, width=4)
-    d.text((ox(VAL["walk_forward_auc"]) - 6, sy - 24),
-           f'WF {VAL["walk_forward_auc"]:.4f}', font=font(13, True),
-           fill=TEAL, anchor="ra")
-    bx = ox(VAL["blind_auc"])
-    d.ellipse([bx - 6, sy + 2, bx + 6, sy + 14], fill=ORANGE, outline=PAPER, width=2)
-    d.text((bx, sy - 24), f'blind {VAL["blind_auc"]:.4f}',
-           font=font(13, True), fill=ORANGE, anchor="ma")
-    d.text((ox1 + 14, sy - 4), f'{VAL["walk_forward_auc"]:.4f}',
-           font=font(20, True), fill=INK)
+    # --- bottom row: Brier comparison | per-fold table | Farm-now box ---
+    yb, hb = y + 238, 92
+    boxes = [(M + 20, 420), (M + 450, 460), (M + 920, 436)]
+    for bx0, bw in boxes:
+        card(d, [bx0, yb, bx0 + bw, yb + hb], fill=PAPER2, radius=10)
+    bx0, bw = boxes[0]
+    label(d, bx0 + 14, yb + 10, "WF BRIER \u2014 OURS \u00b7 LOWER IS BETTER", TEAL, size=13)
+    d.text((bx0 + 14, yb + 30), f'{VAL["walk_forward_brier"]:.4f}',
+           font=font(30, True), fill=INK)
+    pill(d, bx0 + 150, yb + 38, "INSIDE", TEAL, TEAL_BG)
+    d.text((bx0 + 240, yb + 42), "top 0.168\u20130.227", font=font(15, True),
+           fill=MUTED)
+    sx0, sx1, sy = bx0 + 14, bx0 + bw - 14, yb + 72
+    def bx_(v): return sx0 + (sx1 - sx0) * (v - 0.14) / 0.12
+    d.rounded_rectangle([sx0, sy, sx1, sy + 12], radius=6, fill=LINE)
+    d.rounded_rectangle([bx_(0.168), sy, bx_(0.227), sy + 12], radius=6, fill=TEAL)
+    d.line([bx_(VAL["walk_forward_brier"]), sy - 5,
+            bx_(VAL["walk_forward_brier"]), sy + 17], fill=INK, width=4)
+    bx0, bw = boxes[1]
+    label(d, bx0 + 14, yb + 10, "HELD-OUT, PER FOLD", ORANGE, size=13)
+    for i, line in enumerate([
+            "Value miss  F1 2.40\u00d7 (n=20) \u00b7 F3 2.47\u00d7 (n=31) \u00b7 pooled 2.47\u00d7",
+            "Odds WF AUC  F1 0.7565 \u00b7 F2 \u2014 (n=1) \u00b7 F3 0.7812 \u00b7 pooled 0.7973",
+            "5-fold value 3.44\u00d7 \u00b7 random-5-fold 3.82\u00d7 \u00b7 placebo 0.4752 rejected"]):
+        d.text((bx0 + 14, yb + 34 + i * 20), line,
+               font=fit(d, line, bw - 28, 14, True), fill=INK)
+    bx0, bw = boxes[2]
+    label(d, bx0 + 14, yb + 10, "FARM NOW 15 \u2014 10 STRONG \u2265 $50/h", TEAL, size=13)
+    top = sorted(ROWS, key=lambda r: -farm(r)[0])[:3]
+    for i, line in enumerate([
+            " \u00b7 ".join(f'#{r["rank"]} {r["name"]} ${farm(r)[0]:.0f}/h'
+                            for r in top[:2]),
+            f'#{top[2]["rank"]} {top[2]["name"]} ${farm(top[2])[0]:.0f}/h \u00b7 '
+            "0/40 watchlist \u2265 $25/h",
+            "stress gross \u00f72.47 \u2192 3 \u00b7 EV ranks prize, farm filters share"]):
+        d.text((bx0 + 14, yb + 34 + i * 20), line,
+               font=fit(d, line, bw - 28, 14, True), fill=INK)
 
 
 def summary_strip(d, y, height=64):
@@ -740,8 +724,8 @@ def summary_strip(d, y, height=64):
     d.text((RIGHT - 18, y + 6), counts, font=font(24, True), fill=TEAL,
            anchor="ra")
     line2 = ("$10k / 12-week plan \u00b7 Farm now \u2265 $25/h \u00b7 Marginal \u2265 $0/h \u00b7 "
-             "best net/h #20 MetalX Swap $250/h \u00b7 0/40 watchlist clears $25/h \u00b7 "
-             f'placebo {VAL["placebo_auc"]:.4f} rejected')
+             f'all758 transparency {VAL["all758_blind_auc"]:.4f} / '
+             f'{VAL["all758_walk_forward_auc"]:.4f} \u00b7 placebo {VAL["placebo_auc"]:.4f} rejected')
     d.text((M + 18, y + 40), line2, font=fit(d, line2, RIGHT - M - 36, 16, True),
            fill=MUTED)
 
@@ -755,8 +739,7 @@ def frame_board():
     # strip above a full 20-row board (Previous/Next above and below).
     img, d = canvas(1440)
     header(d)                                   # dark header
-    evidence_hero(d, 100, height=248)           # big value + odds proof
-    aura_band(d, 356, height=88)                # literal Aura comparison band
+    evidence_panel(d, 100, height=344)          # merged hero+Aura, own numbers first
     summary_strip(d, 452, height=64)            # accounting + counts
     tabs_row(d, 524)                            # tabs
     toolbar(d, 566)                             # toolbar

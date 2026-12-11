@@ -1039,16 +1039,16 @@ def frame_validation():
          ["Odds ensemble", "4-model logit average, L2 \u03bb=4.5"],
          ["Recalibration", "train-only inner-OOF shift"],
          ["Board odds floor", "81/198 at 0.02 \u00b7 median 0.0295"],
-         ["Selection disclosure", "~180+ variants, locked splits"]],
+         ["Selection disclosure", "~180+ variants; rev7 holdout not pristine"]],
         [28, 652], row_h=30)
     yb = max(y2, y4) + 16
     card(d, [M, yb, RIGHT, yb + 92], fill=ORANGE_BG, outline=ORANGE)
     label(d, M + 16, yb + 10, "READ THIS HONESTLY", ORANGE, size=14)
     para(d, M + 16, yb + 32,
-         "WF AUC 0.7973 is INSIDE the top-10 band (~0.78\u20130.84) but still UNDER the ~0.80 class line; "
-         "value 2.47\u00d7 and Brier 0.1989 are INSIDE their bands, mid-band not leading. 5-fold value miss "
-         "3.44\u00d7 and random-5-fold 3.82\u00d7 are worse and printed above, not hidden. Fresh partitions reuse "
-         "the same rows \u2014 they are not external data, and there is no untouched holdout.",
+         "WF AUC 0.7973 is INSIDE the top-10 band (~0.78\u20130.84) but UNDER the ~0.80 class line; "
+         "value 2.47\u00d7 / Brier 0.1989 mid-band. 5-fold 3.44\u00d7, random-5-fold 3.82\u00d7 worse, printed above. "
+         "Rev7: 6 candidates failed the material gate, model unchanged; 120-slug selection-holdout "
+         "AUC 0.9069, not pristine (~180 variants).",
          font(15, True), RIGHT - M - 32, leading=20, max_y=yb + 88)
     img.save(ROOT / "screenshots" / "04-validation.png", optimize=True)
 

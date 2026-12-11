@@ -29,15 +29,18 @@ concrete weekly farm plan with live economics.
 - Estimates launch odds with a logit-averaged four-model ensemble on
   rank614 (198 rankable + 416 live-token): token and catchain models share
   an interact base (14-feature pruned logit + scaled relational logit + era
-  interactions) and add name-token / category-by-chain live-rates; view1 is
-  the pruned logit alone; both is interact base plus both rate tails.
+  interactions) and add name-token / category-by-chain live-rates plus
+  recency-decayed category/chain live-rates (DECAYRATE, half-life
+  365/1095d, leave-self-out, revision6); view1 is the pruned logit alone;
+  both is interact base plus both rate tails and the decay tail.
   Standardised, L2 lambda=4.5, rate prior weight 16, logit-averaged, no
-  market-cap/symbol/gecko feature. Held-out: rank614 blind AUC 0.8603,
-  walk-forward AUC 0.7952 (still under the ~0.80 class) with WF Brier
-  0.2013 after train-only intercept recalibration — Brier worse than the
-  previous two-model ensemble; all758 transparency 0.7956 / 0.7605.
-  Selected from about 180+ variants on the same locked splits; a fresh-
-  partition holdout check followed in revision5 (see VALIDATION.md).
+  market-cap/symbol/gecko feature. Held-out: rank614 blind AUC 0.8663,
+  walk-forward AUC 0.7973 (still under the ~0.80 class) with WF Brier
+  0.1989 after train-only intercept recalibration; all758 transparency
+  0.7968 / 0.7550; placebo 0.4752. DECAYRATE was the only one of 6
+  pre-declared revision6 candidates that rose on official blind/WF and
+  both fresh partitions (fresh hash 0.8703, fresh temporal 0.7004) while
+  still missing WF ~0.80 (see VALIDATION.md).
 - Lets the reader set capital, a plan cap, drop-share, eligibility and horizon
   (defaults re-based: $10,000 / $10,000 / 12 weeks, less 4.0%/yr T-bill carry
   on deployed capital); every net-per-hour figure and Farm now / Marginal /
@@ -47,8 +50,8 @@ concrete weekly farm plan with live economics.
   the active time (setup + 15-minute weekly check) and odds uncertainty —
   roughly $100–$150 net over 12 weeks at the defaults, ~1–1.5% above the
   carry already charged. Sensitivity: pre-re-base counts 11/29/158, old $8
-  line history is in `VALIDATION.md`; current defaults give 14 Farm now /
-  27 Marginal / 157 Skip, collapsing to 6/7/185 under each sensitivity shock.
+  line history is in `VALIDATION.md`; current defaults give 15 Farm now /
+  25 Marginal / 158 Skip, collapsing to 6/8/184 under halved drop-share or eligibility.
 - Accounts for the whole snapshot: 758 = 198 ranked + 416 live-token set
   aside + 144 pre-token never ranked (wrapped/bridge/CEX/version/exchange),
   with a ledger naming every protocol.

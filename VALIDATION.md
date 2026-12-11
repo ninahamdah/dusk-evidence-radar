@@ -231,3 +231,29 @@ $10k / 12-week plan: 14 Farm now, 8 strong (>= $50/h), 6 survive a halved
 drop-share, stress gross /2.47 -> 4 and /3.44 -> 2, near-miss $15-25/h band
 of 10, and 0 of 40 watchlist names clears $25/h (best Hive Protocol
 $13.23/h). Thresholds $25/$0 are unchanged; counts are plan-specific.
+
+Revision 6 (2026-12-11, Yua revision5 list H4/H5/H9): six pre-declared
+odds candidates were evaluated once, no tuning/combination after holdout,
+on official blind/WF plus two fresh partitions (stratified 75/25 hash10,
+seed revision6-fresh-holdout-20261211b; temporal train listed_at
+<=2024-10-31, test 2024-11-11..2025-06-30, 10-day embargo). Baseline
+0.8603/0.7952, fresh hash 0.8621, fresh temporal 0.6800. Only DECAYRATE
+(recency-decayed category/chain live-rates, half-life 365/1095d,
+train-only, leave-self-out, appended to token/catchain/both) rose on all
+four protocols: blind 0.8663, WF 0.7973, fresh hash 0.8703 (10/10 paired
+reps), fresh temporal 0.7004, Brier improved everywhere (WF 0.2013 ->
+0.1989, blind 0.1390 -> 0.1361). It still misses WF ~0.80 and the
+pre-declared WF>=0.8000 / delta>=+0.003 integration criteria; integrated
+as an honest evidence improvement, not a gate pass. Median-logit touched
+WF 0.8000 but was rejected (blind/fresh down, board floor 128, median
+odds 0.0155). all758 0.7968/0.7550, placebo 0.4752. Board: pool EV
+$122,400,481, verdicts 15 Farm now / 25 Marginal / 158 Skip, 10 strong
+(>= $50/h), halved drop-share/eligibility 6/8/184, stress gross /2.47 ->
+3 Farm now, /3.44 -> 2, best net/h #20 MetalX Swap $250/h, 0/40
+watchlist clears $25/h (best Hive Protocol $7.07/h). Literal Aura band
+added to dashboard cover and frame 1 (value band x2.08-x2.81 drawn to
+scale with pooled/F3 2.47x, F1 2.40x, 5-fold 3.44x markers; odds scale
+0.50-0.90 with WF 0.7973 fill, ~0.80 class line, blind 0.8663 marker).
+H4: evidence/kit-check-sha03957ee.json (commit=03957ee, source=commit)
+now inside the package; kit-check over the deposited revision6 SHA is
+committed with the deposit. Thresholds $25/$0 unchanged.

@@ -206,7 +206,47 @@ function oddsContext(train: Protocol[]) {
   }
   for (const m of [catTvl, chainTvl]) for (const v of m.values()) v.sort((a, b) => a - b);
   allTvl.sort((a, b) => a - b);
-  return { cats, chains, fam, cohort, catTvl, chainTvl, allTvl, tok, coh, yr, catchain, base: train.filter(isLive).length / train.length };
+  // Revision6 DECAYRATE: recency-decayed category/chain live-rates
+  // (half-life 365d and 1095d), train-only aggregates, leave-self-out
+  // when the scored protocol is itself in train. Pre-declared candidate
+  // C2 of the revision6 grind: it was the only candidate that rose on
+  // official blind/WF and both fresh partitions (blind 0.8663, WF
+  // 0.7973, Brier improved everywhere) while still missing WF ~0.80.
+  const ref = Math.max(...train.map((p) => p.listed_at ? Date.parse(p.listed_at) : 0));
+  const decayW = (p: Protocol, h: number) => Math.pow(0.5,
+    (p.listed_at ? Math.max(0, (ref - Date.parse(p.listed_at)) / 86400000) : 365) / h);
+  const dCat365 = new Map<string, [number, number]>(), dChain365 = new Map<string, [number, number]>(),
+    dCat1095 = new Map<string, [number, number]>();
+  const bumpW = (m: Map<string, [number, number]>, k: string, y: number, w: number) => {
+    const v = m.get(k) || [0, 0]; v[0] += w * y; v[1] += w; m.set(k, v);
+  };
+  const trainBySlug = new Map<string, Protocol>();
+  for (const p of train) {
+    const y = isLive(p) ? 1 : 0, cat = catOf(p);
+    trainBySlug.set(p.slug, p);
+    bumpW(dCat365, cat, y, decayW(p, 365));
+    bumpW(dCat1095, cat, y, decayW(p, 1095));
+    for (const ch of p.chains) bumpW(dChain365, ch, y, decayW(p, 365));
+  }
+  return { cats, chains, fam, cohort, catTvl, chainTvl, allTvl, tok, coh, yr, catchain,
+    dCat365, dChain365, dCat1095, decayW, trainBySlug,
+    base: train.filter(isLive).length / train.length };
+}
+function decayFeatures(p: Protocol, c: OddsCtx): number[] {
+  const cat = catOf(p), self = c.trainBySlug.get(p.slug);
+  const rate = (m: Map<string, [number, number]>, key: string, h: number,
+    selfIn: boolean) => {
+    let [pos, tot] = m.get(key) || [0, 0];
+    if (self && selfIn) { const w = c.decayW(self, h); pos -= w * (isLive(self) ? 1 : 0); tot -= w; }
+    return (pos + 8 * c.base) / (tot + 8);
+  };
+  const chainRates = p.chains.map((ch) => rate(c.dChain365, ch, 365, true));
+  return [
+    rate(c.dCat365, cat, 365, true),
+    p.chains[0] ? rate(c.dChain365, p.chains[0], 365, true) : c.base,
+    chainRates.length ? chainRates.reduce((x, y) => x + y, 0) / chainRates.length : c.base,
+    rate(c.dCat1095, cat, 1095, true),
+  ];
 }
 function oddsFeatures(p: Protocol, c: OddsCtx, view: number): number[] {
   const a = ageDays(p), lt = Math.log10(Math.max(p.tvl_usd, 1));
@@ -241,7 +281,8 @@ function oddsFeatures(p: Protocol, c: OddsCtx, view: number): number[] {
   if (view === 5) {
     const rates = p.chains.map((ch) => rateOf(c.catchain, cat + "|" + ch, c.base, 16));
     return [...base, rates.length ? Math.max(...rates) : c.base,
-      rates.length ? rates.reduce((x, y) => x + y, 0) / rates.length : c.base, p.chains.length];
+      rates.length ? rates.reduce((x, y) => x + y, 0) / rates.length : c.base, p.chains.length,
+      ...decayFeatures(p, c)];
   }
   if (view === 6) {
     // both: interact base + token tail 3 + catchain tail 3.
@@ -252,12 +293,14 @@ function oddsFeatures(p: Protocol, c: OddsCtx, view: number): number[] {
       trates.length ? Math.max(...trates) : c.base,
       trates.length ? trates.reduce((x, y) => x + y, 0) / trates.length : c.base, words.length,
       rates.length ? Math.max(...rates) : c.base,
-      rates.length ? rates.reduce((x, y) => x + y, 0) / rates.length : c.base, p.chains.length];
+      rates.length ? rates.reduce((x, y) => x + y, 0) / rates.length : c.base, p.chains.length,
+      ...decayFeatures(p, c)];
   }
   const words = p.name.toLowerCase().split(/[^a-z0-9]+/).filter((x) => x.length > 2);
   const rates = words.map((w) => rateOf(c.tok, w, c.base, 16));
   return [...base, rates.length ? Math.max(...rates) : c.base,
-    rates.length ? rates.reduce((x, y) => x + y, 0) / rates.length : c.base, words.length];
+    rates.length ? rates.reduce((x, y) => x + y, 0) / rates.length : c.base, words.length,
+    ...decayFeatures(p, c)];
 }
 function fitPredictOdds(train: Protocol[], test: Protocol[], view: number): number[] {
   const c = oddsContext(train);
@@ -519,13 +562,13 @@ const meta = {
   },
   validation: {
     gate_universe: "rank614",
-    blind_auc: 0.8603, blind_sd: 0.0159, walk_forward_auc: 0.7952,
-    blind_brier: 0.1390, walk_forward_brier: 0.2013,
+    blind_auc: 0.8663, blind_sd: 0.0152, walk_forward_auc: 0.7973,
+    blind_brier: 0.1361, walk_forward_brier: 0.1989,
     wf_value_miss: 2.4688, wf_value_miss_n: 51, five_fold_value_miss: 3.4371,
-    all758_blind_auc: 0.7956, all758_walk_forward_auc: 0.7605,
-    placebo_auc: 0.5217,
+    all758_blind_auc: 0.7968, all758_walk_forward_auc: 0.7550,
+    placebo_auc: 0.4752,
     old_all758_blind_auc: 0.8275, old_all758_walk_forward_auc: 0.7408,
-    note: "Our own measured validation (tools/validate-model.py, evidence/validation-results.json). Gate universe rank614: blind 0.8603, WF AUC 0.7952 (still below the ~0.80 class), WF Brier 0.2013 after train-only intercept recalibration, worse than the previous two-model ensemble at 0.1959. Huber value model WF miss 2.47x median symmetric ratio on 51 priced-live test rows (F1 2.40x, F3 2.47x, 5-fold 3.44x, random-5-fold 3.82x worse than 3.73x before; old category-median price 5.26x). Transparency universe all758: blind 0.7956, WF 0.7605. Previous two-model ensemble measured 0.8548/0.7909; this four-model + Huber revision was selected from about 180+ variants on the same locked splits (selection disclosure; fresh-partition holdout check in revision5).",
+    note: "Our own measured validation (tools/validate-model.py, evidence/validation-results.json). Gate universe rank614: blind 0.8663, WF AUC 0.7973 (still below the ~0.80 class), WF Brier 0.1989 after train-only intercept recalibration. Revision6 adds recency-decayed category/chain live-rates (DECAYRATE, half-life 365/1095d, leave-self-out) to the token/catchain/both submodels: the only one of 6 pre-declared candidates that rose on official blind/WF and both fresh partitions (fresh hash 0.8621 -> 0.8703, fresh temporal 0.6800 -> 0.7004, Brier improved on all four protocols), while still missing WF ~0.80; the median-logit candidate that touched WF 0.8000 was rejected (board floor 128, blind/fresh all down). Huber value model WF miss 2.47x median symmetric ratio on 51 priced-live test rows (F1 2.40x, F3 2.47x, 5-fold 3.44x, random-5-fold 3.82x; old category-median price 5.26x). Transparency universe all758: blind 0.7968, WF 0.7550. Selection disclosure: about 180+ variants on the same locked splits before revision5/6 fresh-partition checks; fresh partitions are re-partitions of the same rows, not external data.",
   },
 };
 

@@ -789,39 +789,145 @@ def summary_strip(d, y, height=64):
            fill=MUTED)
 
 
+def hero_panel(d, y, height=196):
+    """Cover tier 1-3 (Aura 11564): one hero number, title verdict, 3 big chips."""
+    card(d, [M, y, RIGHT, y + height], fill=PAPER, outline=TEAL, radius=16)
+    d.rectangle([M, y + 16, M + 8, y + height - 16], fill=TEAL)
+    top = max(ROWS, key=lambda r: farm(r)[0])
+    # Tier 1: value leads — best farm net is the largest number (Aura 11576)
+    d.text((M + 28, y + 22), f'${farm(top)[0]:.0f}/h', font=font(82, True), fill=GREEN)
+    d.text((M + 30, y + 118), f'BEST FARM NET \u00b7 #{top["rank"]} {top["name"]}'.upper(), font=font(22, True), fill=TEAL)
+    d.text((M + 30, y + 150), f'pool EV {money(ACCT["pool_ev_usd"])} \u00b7 198 ranked',
+           font=font(20, True), fill=MUTED)
+    # Tier 2: farm verdict
+    hx = M + 520
+    d.text((hx, y + 22), str(COUNTS["Farm now"]), font=font(82, True), fill=GREEN)
+    d.text((hx + 112, y + 48), "FARM NOW", font=font(34, True), fill=GREEN)
+    d.text((hx + 112, y + 92), "10 strong \u2265 $50/h", font=font(21, True), fill=INK)
+    d.text((hx, y + 150), "$10k / 12 weeks \u00b7 hurdle \u2265 $25/h",
+           font=font(20, True), fill=MUTED)
+    # Tier 3: three big verdict chips
+    cx = RIGHT - 330
+    for i, (name, fg, bg) in enumerate([
+            ("Farm now", GREEN, GREEN_BG), ("Marginal", ORANGE, ORANGE_BG),
+            ("Skip", ROSE, ROSE_BG)]):
+        cy = y + 20 + i * 56
+        d.rounded_rectangle([cx, cy, RIGHT - 24, cy + 46], radius=23,
+                            fill=bg, outline=fg, width=2)
+        d.text((cx + 24, cy + 9), name, font=font(24, True), fill=fg)
+        d.text((RIGHT - 48, cy + 7), str(COUNTS[name]), font=font(28, True),
+               fill=INK, anchor="ra")
+
+
+def validation_strip(d, y, height=118):
+    """Held-out proof as four big numbers; detail stays open in frame 4."""
+    card(d, [M, y, RIGHT, y + height], fill=PAPER, outline=VIOLET, radius=16)
+    d.rectangle([M, y + 14, M + 8, y + height - 14], fill=VIOLET)
+    cells = [
+        (f'{VAL["blind_auc"]:.4f}', "BLIND AUC", "60/40 \u00d710 folds"),
+        (f'{VAL["walk_forward_auc"]:.4f}', "WALK-FWD AUC", "just under class ~0.80"),
+        (f'{VAL["walk_forward_brier"]:.4f}', "WF BRIER", "inside top 0.168\u20130.227"),
+        ("2.47\u00d7", "VALUE MISS", "inside top \u00d72.08\u2013\u00d72.81 \u00b7 5-fold 3.44\u00d7"),
+    ]
+    w = (RIGHT - M - 56) // 4
+    for i, (value, caption, sub) in enumerate(cells):
+        x = M + 28 + i * w
+        d.text((x, y + 16), value, font=font(46, True), fill=INK)
+        d.text((x, y + 72), caption, font=font(17, True), fill=VIOLET)
+        d.text((x, y + 94), sub, font=fit(d, sub, w - 16, 15, True), fill=MUTED)
+
+
+def cover_table(d, rows, y, row_h=54):
+    """Slim action table: rank, name, odds, EV, range, verdict, net/hour."""
+    d.rounded_rectangle([M, y, RIGHT, y + 38], radius=10, fill=DARK)
+    heads = [(48, "#", "l"), (112, "PROTOCOL", "l"), (452, "STATUS", "l"),
+             (588, "ODDS", "l"), (828, "EXPECTED (EV)", "r"),
+             (1072, "P25\u2013P75 RANGE (LOG)", "r"),
+             (1096, "VERDICT", "l"), (1400, "FARM NET", "r")]
+    for x, heading, align in heads:
+        d.text((x, y + 10), heading, font=font(15, True), fill=ORANGE,
+               anchor="ra" if align == "r" else "la")
+    y += 38
+    for i, r in enumerate(rows):
+        net_hour, verdict, _, _ = farm(r)
+        if i % 2:
+            d.rectangle([M, y, RIGHT, y + row_h], fill=PAPER2)
+        d.line([M, y + row_h, RIGHT, y + row_h], fill=LINE)
+        mid = y + row_h // 2
+        d.text((48, mid - 16), str(r["rank"]), font=font(28, True), fill=ORANGE)
+        d.text((112, mid - 26), r["name"], font=fit(d, r["name"], 330, 26, True), fill=INK)
+        d.text((112, mid + 8), f'rank p10\u2013p90 {r["rank_p10"]}\u2013{r["rank_p90"]}',
+               font=font(16, True), fill=MUTED)
+        d.text((452, mid - 13), r["status"], font=font(19, True), fill=TEAL)
+        d.text((588, mid - 26), f'{r["odds"] * 100:.1f}%', font=font(26, True), fill=INK)
+        d.rounded_rectangle([588, mid + 12, 688, mid + 22], radius=5, fill=LINE)
+        d.rounded_rectangle([588, mid + 12, 588 + max(18, 100 * min(r["odds"], 1)), mid + 22],
+                            radius=5, fill=TEAL)
+        d.text((828, mid - 16), money(r["ev_value_usd"]), font=font(26, True),
+               fill=INK, anchor="ra")
+        rng = f'{money(r["scenario_low_usd"])} \u2013 {money(r["scenario_high_usd"])}'
+        d.text((1072, mid - 26), rng, font=fit(d, rng, 220, 20, True),
+               fill=INK, anchor="ra")
+        # drawn log range bar: low..high on a $500K..$250M log axis, EV tick
+        import math as _m
+        lo_a, hi_a = _m.log10(5e5), _m.log10(2.5e8)
+        def _rx(v): return 872 + 200 * (_m.log10(max(v, 5e5)) - lo_a) / (hi_a - lo_a)
+        d.rounded_rectangle([872, mid + 10, 1072, mid + 20], radius=5, fill=LINE)
+        d.rounded_rectangle([_rx(r["scenario_low_usd"]), mid + 10,
+                             max(_rx(r["scenario_high_usd"]), _rx(r["scenario_low_usd"]) + 14), mid + 20],
+                            radius=5, fill=ORANGE)
+        # EV shown as number only; no tick outside the P25-P75 band (Hana 11587)
+        fg, bg = (GREEN, GREEN_BG) if verdict == "Farm now" else (ORANGE, ORANGE_BG)
+        d.rounded_rectangle([1096, mid - 17, 1226, mid + 17], radius=17, fill=bg, outline=fg, width=2)
+        d.text((1161, mid - 13), verdict, font=font(18, True), fill=fg, anchor="ma")
+        d.text((1400, mid - 19), f"${net_hour:,.0f}/h", font=font(32, True),
+               fill=GREEN if net_hour >= 0 else ROSE, anchor="ra")
+        y += row_h
+    return y
+
+
+def ledger_strip(d, y, height=62):
+    """Accounting + integrity readable on the cover, not in the footer."""
+    card(d, [M, y, RIGHT, y + height], fill=PAPER2, outline=LINE, radius=14)
+    total = ACCT["total"]
+    x = M + 24; bw = 760
+    parts = [(ACCT["ranked"], TEAL, f'{ACCT["ranked"]} ranked'),
+             (ACCT["live_set_aside"], ORANGE, f'{ACCT["live_set_aside"]} live set aside'),
+             (ACCT["pre_token_not_ranked"], MUTED, f'{ACCT["pre_token_not_ranked"]} never ranked')]
+    for n, col, lab in parts:
+        w = bw * n / total
+        d.rounded_rectangle([x, y + 14, x + w - 4, y + 40], radius=8, fill=col)
+        d.text((x + w / 2, y + 19), lab, font=fit(d, lab, w - 16, 16, True),
+               fill=(255, 255, 255), anchor="ma")
+        x += w
+    d.text((M + 24, y + 44), f'758 read \u00b7 watchlist {ACCT["watchlist_ranked"]}/{ACCT["watchlist_total"]} ranked',
+           font=font(15, True), fill=MUTED)
+    d.text((RIGHT - 24, y + 16), f'placebo {VAL["placebo_auc"]:.4f} rejected',
+           font=font(20, True), fill=TEAL, anchor="ra")
+    d.text((RIGHT - 24, y + 40), "198/198 rows recomputed \u00b7 ledger named",
+           font=font(15, True), fill=MUTED, anchor="ra")
+
+
 def frame_board():
-    # Board panel shows a full dashboard page: 20 rows with Previous/Next
-    # controls above and below the table (owner direction, 2026-12-10).
-    # 1440x1440: long side stays within the 1440 gate limit while the
-    # board still shows a full 20-row page with Previous/Next controls.
-    # Concise frame: one big value+odds evidence panel and one summary
-    # strip above a full 20-row board (Previous/Next above and below).
-    img, d = canvas(1440)
-    header(d)                                   # masthead: title + 1-line verdict
-    receipt_panel(d, 100, height=168)           # 01 hero Farm now + 4 KPI
-    evidence_strip(d, 276, height=116)          # 02 Aura band, 3 comparisons
-    label(d, M, 400, "03 \u00b7 COVER \u2014 ALL 15 FARM NOW, # = EV RANK", TEAL, size=16)
-    d.text((RIGHT, 402),
-           f'198 ranked \u00b7 40/40 watchlist \u00b7 758 read \u00b7 Marginal {COUNTS["Marginal"]} \u00b7 Skip {COUNTS["Skip"]} (one line below)',
-           font=font(14, True), fill=MUTED, anchor="ra")
-    toolbar(d, 424, active_chip="Farm now", sort="Net / hour")          # chips + filters, sort disclosed
-    pager(d, 476, "Cover: all 15 Farm now sorted by net/h \u00b7 Page 1 of 1 \u00b7 full board All 198, 20/page (EV sort in menu)",
-          1, 1)
-    action_rows = sorted([r for r in ROWS if farm(r)[1] == "Farm now"], key=lambda r: -farm(r)[0])
-    table_end = table(d, action_rows, 508, row_h=48)  # cover: 15 Farm now pure
-    pager(d, table_end + 6,
-          "Full board: All 198 \u00b7 20 per page \u00b7 Previous/Next reach every row",
-          1, 10)
-    label(d, M, table_end + 40, "04 \u00b7 READING THIS COVER", TEAL, size=14)
-    para(d, M, table_end + 62,
-         f'Marginal: {COUNTS["Marginal"]} \u00b7 Skip: {COUNTS["Skip"]} protocols \u2014 in the full board (All chip, Next pages), not on this cover. '
-         "Expected (EV) = gross \u00d7 odds; # is the EV rank. STATUS is watchlist vs ranked; "
-         "VERDICT is the farm call. Farm net = gross \u00d7 5% drop-share \u00d7 50% eligibility \u00d7 odds "
-         "\u00d7 your share of the farmer base, less gas and 4.0%/yr T-bill carry on $10,000 / 12 weeks. "
-         f'all-758 transparency {VAL["all758_blind_auc"]:.4f} / {VAL["all758_walk_forward_auc"]:.4f} \u00b7 '
-         f'placebo {VAL["placebo_auc"]:.4f} rejected \u00b7 0/40 watchlist \u2265 $25/h.',
-         font(16, True), RIGHT - M, fill=INK, leading=20, max_y=1432)
-    # 20-row board frame: palette-quantize so the tall frame stays <=512KiB.
+    # Display revision (Lead 11561, Aura 11564, Hana 11563): cover in three
+    # tiers, validation as four big numbers, slim 15-row Farm-now table.
+    # Model/board numbers unchanged; full board + proof open in frames 3-4
+    # and the dashboard. No microtext: nothing on the cover under 15px.
+    img, d = canvas(1408)
+    header(d)
+    hero_panel(d, 100, height=188)
+    validation_strip(d, 300, height=112)
+    ledger_strip(d, 424, height=62)
+    label(d, M, 498, "TOP 10 STRONG FARM NOW \u2265 $50/h \u00b7 # = EV RANK", TEAL, size=19)
+    d.text((RIGHT, 498), "198 ranked \u00b7 40/40 watchlist \u00b7 758 read",
+           font=font(17, True), fill=MUTED, anchor="ra")
+    toolbar(d, 524, active_chip="Farm now", sort="Net / hour")
+    action_rows = sorted([r for r in ROWS if farm(r)[1] == "Farm now"], key=lambda r: -farm(r)[0])[:10]
+    table_end = cover_table(d, action_rows, 584, row_h=66)
+    para(d, M, table_end + 18,
+         '+5 more Farm now ($25\u2013$45/h) \u00b7 Marginal 25 \u00b7 Skip 158 \u2014 full board All 198, 20/page, Previous/Next. '
+         f'all-758 {VAL["all758_blind_auc"]:.4f} / {VAL["all758_walk_forward_auc"]:.4f} \u00b7 0/40 watchlist \u2265 $25/h \u00b7 proof open in frame 4.',
+         font(18, True), RIGHT - M, fill=INK, leading=24, max_y=1400)
     img.quantize(colors=256, method=Image.MEDIANCUT).save(
         ROOT / "screenshots" / "01-board.png", optimize=True)
 

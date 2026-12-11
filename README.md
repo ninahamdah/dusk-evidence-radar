@@ -52,6 +52,12 @@ concrete weekly farm plan with live economics.
   carry already charged. Sensitivity: pre-re-base counts 11/29/158, old $8
   line history is in `VALIDATION.md`; current defaults give 15 Farm now /
   25 Marginal / 158 Skip, collapsing to 6/8/184 under halved drop-share or eligibility.
+- Opens receipt-first: hero Farm now 15 (10 strong, best #20 MetalX Swap
+  $250/h), four KPI cards, and the Aura band (value 2.47x INSIDE
+  x2.08-x2.81, WF AUC 0.7973 INSIDE but under class ~0.80, Brier 0.1989
+  INSIDE). The board opens action-first sorted by farm net/hour
+  (15 Farm now + 5 Marginal; # is the EV rank, EV sort stays in the menu;
+  Skip 158 is one line on the cover and reachable via Next/Skip chip).
 - Accounts for the whole snapshot: 758 = 198 ranked + 416 live-token set
   aside + 144 pre-token never ranked (wrapped/bridge/CEX/version/exchange),
   with a ledger naming every protocol.

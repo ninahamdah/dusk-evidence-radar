@@ -582,5 +582,5 @@ const boardJson = { meta, rows: board };
 writeFileSync(join(outputDir, "board.json"), JSON.stringify(boardJson) + "\n");
 const data = { meta, rows: board, ledger, comps, peer_table: peerTable };
 writeFileSync(join(outputDir, "data.js"), "window.RADAR_DATA = " + JSON.stringify(data) + ";\n");
-writeFileSync(join(outputDir, "dossier.json"), JSON.stringify(JSON.parse(new TextDecoder().decode(buildDossier(outputDir, { text_max_bytes: 65536 })))) + "\n");
+writeFileSync(join(outputDir, "dossier.json"), buildDossier(outputDir, { text_max_bytes: 65536 }));
 console.log(`Dusk Evidence Radar: ${board.length} ranked, watchlist ${meta.accounting.watchlist_ranked}/${meta.accounting.watchlist_total}, ledger ${ledger.length}, comps ${comps.length} -> ${outputDir}`);
